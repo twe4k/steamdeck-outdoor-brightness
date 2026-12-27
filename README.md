@@ -45,9 +45,11 @@ curl -fsSL https://github.com/twe4k/steamdeck-outdoor-brightness/raw/main/instal
 
 ## Where the extra light comes from
 
-The panel in your Deck is built to reach 1000 nits. SteamOS opens that range only when a game outputs HDR, and stops everything else at 600.
+Valve [rates the Steam Deck OLED screen](https://www.steamdeck.com/en/tech) at 1000 nits peak in HDR and 600 nits in SDR. Tom’s Hardware [measured 969 and 597](https://www.tomshardware.com/video-games/handheld-gaming/steam-deck-oled). SteamOS opens the upper range only when a game outputs HDR, and stops everything else at 600.
 
-Outdoor Brightness asks the panel for a higher level with **the same commands Steam sends for HDR**, but for a regular picture. It borrows the brightness of HDR, not HDR itself: colors and contrast are not converted, the whole picture just gets brighter.
+Outdoor Brightness asks the panel for a higher level with **the same commands Steam sends for HDR**, but for a regular picture. AMD’s graphics driver in Linux [sets the brightness of OLED screens](https://github.com/torvalds/linux/blob/v6.12/drivers/gpu/drm/amd/display/dc/link/protocols/link_edp_panel_control.c#L176-L183) the same way.
+
+It borrows the brightness of HDR, not HDR itself: colors and contrast are not converted, the whole picture just gets brighter.
 
 <table>
 <tr><th></th><th align="left">Regular game</th><th align="left">With Outdoor Brightness</th><th align="left">HDR game</th></tr>
@@ -70,12 +72,12 @@ The idea comes from [Vivid](https://www.getvivid.app/), which opens up the HDR b
 </table>
 
 > [!WARNING]
-> Not changing the hardware does not mean no wear. HDR mostly uses 1000 nits for small highlights, and here the whole picture gets brighter. That drains the battery faster, warms the panel and ages an OLED sooner, and Valve does not offer it for regular games. Use it in the sun and turn it off indoors.
+> Not changing the hardware does not mean no wear. In [stress tests of the Steam Deck OLED](https://www.tomshardware.com/video-games/handheld-gaming/steam-deck-oled-sees-burn-in-after-1500-hour-stress-test-turning-down-brightness-recommended-to-avoid-burn-in), clear burn-in showed after 750 hours at 1000 nits, and faint marks after 1,500 hours at 600. More light also takes more battery and heat, and Valve does not offer 1000 nits for regular games. Use it in the sun and turn it off indoors.
 
 Good to know:
 
-- Nits are calculated from the level sent to the panel, not measured.
-- The debugging port is the one Decky Loader uses. It is reachable only from the Deck itself, but any program running there can control the Steam interface through it.
+- Nits are calculated from the level sent to the panel. We have not checked them with a light meter.
+- The debugging port is the one [Decky Loader turns on](https://github.com/SteamDeckHomebrew/decky-installer/blob/main/cli/install_release.sh) too. It is reachable only from the Deck itself, but any program running there can control the Steam interface through it.
 - Once a day it asks GitHub for the latest version number. Updates install only when you press **Install**. It sends no data about you or your Deck.
 
 <br>
@@ -110,7 +112,7 @@ Removes the files it added, brings back Steam’s own scale and closes the debug
 
 A small user service adds the switch to Steam’s menu and stretches the brightness scale while the mode is on. The lower half stays as it was. Above it, brightness climbs faster and ends at 1000 nits.
 
-The level goes to the panel over DisplayPort AUX, with the same two commands Steam uses for HDR. When Steam writes its own level, the service covers it within 1–2 ms. When a game outputs HDR, it steps aside.
+The level goes to the panel over DisplayPort AUX, with the same two commands Steam uses for HDR: the level in millinits at `0x320` and an “apply” byte at `0x32E`. We found them by disassembling Steam’s own `steamui.so`. When Steam writes its own level, the service covers it in 0.4–1.7 ms, measured on a Deck. When a game outputs HDR, it steps aside.
 
 There are two files to read: [`outdoor-brightness`](outdoor-brightness), the service in plain Python, and [`ui.js`](ui.js), the menu.
 </details>
