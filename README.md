@@ -56,6 +56,8 @@ Outdoor Brightness asks the panel for a higher level with **the same commands St
 <tr><td><b>Who sets the level</b></td><td>Steam</td><td>Outdoor Brightness</td><td>Steam, we step aside</td></tr>
 </table>
 
+The idea comes from [Vivid](https://www.getvivid.app/), which opens up the HDR brightness of MacBook Pro screens for everyday use. We wanted the same on a Steam Deck.
+
 <br>
 
 ## What it leaves alone
@@ -126,4 +128,4 @@ The installer adds **Outdoor Brightness** to the desktop app list. Add it to Ste
 
 <br>
 
-<p align="center"><sub><a href="LICENSE">MIT License</a> · Not affiliated with Valve. Steam and Steam Deck are trademarks of Valve Corporation.</sub></p>
+<p align="center"><sub><a href="LICENSE">MIT License</a> · Not affiliated with Valve or Vivid. Steam and Steam Deck are trademarks of Valve Corporation.</sub></p>

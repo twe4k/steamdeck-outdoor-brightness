@@ -112,6 +112,7 @@
     const badge = box({ padding: '0 9px', borderRadius: '10px', fontSize: '13px', fontWeight: 700, lineHeight: '20px', color: '#2a1210',
       background: `linear-gradient(100deg, ${WARM.join(', ')})`, fontVariantNumeric: 'tabular-nums' }, version);
     return h(Button, {
+      layout: 'below', // beside the text Steam's button runs past the edge of the menu
       label: box({ display: 'flex', alignItems: 'center', gap: '9px' }, box({}, 'Update'), badge),
       description: { available: 'New version of Outdoor Brightness', installing: 'The menu will refresh by itself', failed: 'Could not update. Check the network' }[state],
       disabled: state === 'installing',
