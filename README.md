@@ -91,8 +91,8 @@ Good to know:
 
 <table>
 <tr><td><b>Device</b></td><td>Steam Deck OLED, SteamOS 3.9.10</td></tr>
-<tr><td><b>Checked</b></td><td>Slider, stick shortcut, idle dimming and wake, HDR in Baldur’s Gate 3, Steam restart, removal</td></tr>
-<tr><td><b>Not yet</b></td><td>Adaptive brightness, sleep</td></tr>
+<tr><td><b>Checked</b></td><td>Slider, stick shortcut, idle dimming, sleep and wake, adaptive brightness, HDR in Baldur’s Gate 3, Steam restart, removal</td></tr>
+<tr><td><b>Not measured</b></td><td>Battery drain, real nits with a light meter</td></tr>
 </table>
 
 A Steam update can change the menu and hide the switch. If that happens, [open an issue](https://github.com/twe4k/steamdeck-outdoor-brightness/issues) with your SteamOS version.
