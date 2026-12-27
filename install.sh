@@ -21,7 +21,7 @@ uninstall() {
     # Gives the menu service time to bring back Steam's own scale and brightness.
     if [[ -x $BIN ]]; then "$BIN" off || true; sleep 3; fi
     systemctl --user disable --now "$UNIT" 2>/dev/null || true
-    # Turn off Steam's debugging port only if we turned it on and Decky does not need it.
+    # Turn off Steam's debugging port only if this installer turned it on and Decky does not need it.
     if [[ -e $DIR/we-enabled-cef && ! -d $HOME/homebrew ]]; then rm -f "$FLAG"; fi
     rm -f "$UNIT_FILE" "$BIN" "$DESKTOP" "$DIR"/{outdoor-brightness,ui.js,we-enabled-cef}
     rmdir "$DIR" 2>/dev/null || true

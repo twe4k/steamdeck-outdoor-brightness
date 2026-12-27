@@ -65,7 +65,7 @@
     send();
   };
 
-  // The slider itself stays native, we only paint the zone above 600 nits.
+  // The slider itself stays native, only the zone above 600 nits is painted.
   const extend = (el) => {
     const p = el?.props;
     if (!active || typeof p?.onChange !== 'function') return el;
@@ -142,7 +142,7 @@
   const [Toggle, Button] = await findNative(['`ToggleField`,'], ['fieldClassName', 'accessibilityNameOrder', 'childrenLayout']);
   if (!Toggle) return 'toggle not found';
 
-  const sliders = new Map(); // native slider -> the same one with our rows
+  const sliders = new Map(); // native slider -> the same one with the added rows
   const extended = (orig) => {
     if (!sliders.has(orig)) sliders.set(orig, (props) => {
       const el = extend(orig(props.inner));
@@ -186,7 +186,7 @@
     return c === n.props.children ? n : { ...n, props: { ...n.props, children: c } };
   };
 
-  const wrapped = new Map(); // original panel -> panel with our rows
+  const wrapped = new Map(); // original panel -> panel with the added rows
   const isSettings = (t) => typeof t?.panel?.type === 'function' && (t.panel.type.__outdoorOrig || src(t.panel.type).includes(SECTION));
   const wrapPanel = (tab) => {
     const orig = tab.panel.type;
@@ -215,7 +215,7 @@
   let menu = null, origMenu = null;
   const patchedMenu = function (props, ref) {
     const tree = origMenu(props, ref);
-    if (active) try { const t = findTabs(tree)?.find(isSettings); if (t) wrapPanel(t); } catch { /* the menu matters more than our row */ }
+    if (active) try { const t = findTabs(tree)?.find(isSettings); if (t) wrapPanel(t); } catch { /* the menu matters more than the added row */ }
     return tree;
   };
   const alive = () => !!menu && [menu, menu.alternate].some((f) => f?.return && f.type === patchedMenu);

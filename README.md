@@ -6,13 +6,18 @@
 
 <p align="center">One switch under Steam’s own brightness slider.<br>No Decky Loader, no root, no password.</p>
 
+<p align="center">
+  <a href="https://github.com/twe4k/steamdeck-outdoor-brightness/actions/workflows/test.yml"><img src="https://github.com/twe4k/steamdeck-outdoor-brightness/actions/workflows/test.yml/badge.svg?branch=main" alt="Tests"></a>
+  <a href="https://github.com/twe4k/steamdeck-outdoor-brightness/actions/workflows/security.yml"><img src="https://github.com/twe4k/steamdeck-outdoor-brightness/actions/workflows/security.yml/badge.svg?branch=main" alt="Security scan"></a>
+</p>
+
 <br>
 
 ```bash
 curl -fsSL https://github.com/twe4k/steamdeck-outdoor-brightness/raw/main/install.sh | bash
 ```
 
-<p align="center"><sub>Paste into Konsole in Desktop Mode. Steam Deck <b>OLED</b> only. Updates then show up in the menu.</sub></p>
+<p align="center"><sub>Paste into Konsole in <a href="https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C">Desktop Mode</a>: <kbd>STEAM</kbd> → Power → Switch to Desktop.<br>Steam Deck <b>OLED</b> only. Updates then show up in the menu.</sub></p>
 
 <br>
 
@@ -55,10 +60,10 @@ It borrows the brightness of HDR, not HDR itself: colors and contrast are not co
 <tr><th></th><th align="left">Regular game</th><th align="left">With Outdoor Brightness</th><th align="left">HDR game</th></tr>
 <tr><td><b>Top of the scale</b></td><td>600 nits</td><td><b>1000 nits</b></td><td>1000 nits</td></tr>
 <tr><td><b>Picture</b></td><td>SDR</td><td>SDR, unchanged</td><td>HDR</td></tr>
-<tr><td><b>Who sets the level</b></td><td>Steam</td><td>Outdoor Brightness</td><td>Steam, we step aside</td></tr>
+<tr><td><b>Who sets the level</b></td><td>Steam</td><td>Outdoor Brightness</td><td>Steam, the mode steps aside</td></tr>
 </table>
 
-The idea comes from [Vivid](https://www.getvivid.app/), which opens up the HDR brightness of MacBook Pro screens for everyday use. We wanted the same on a Steam Deck.
+The idea comes from [Vivid](https://www.getvivid.app/), which opens up the HDR brightness of MacBook Pro screens for everyday use. I wanted the same on a Steam Deck.
 
 <br>
 
@@ -76,7 +81,7 @@ The idea comes from [Vivid](https://www.getvivid.app/), which opens up the HDR b
 
 Good to know:
 
-- Nits are calculated from the level sent to the panel. We have not checked them with a light meter.
+- Nits are calculated from the level sent to the panel. I have not checked them with a light meter.
 - The debugging port is the one [Decky Loader turns on](https://github.com/SteamDeckHomebrew/decky-installer/blob/main/cli/install_release.sh) too. It is reachable only from the Deck itself, but any program running there can control the Steam interface through it.
 - Once a day it asks GitHub for the latest version number. Updates install only when you press **Install**. It sends no data about you or your Deck.
 
@@ -86,8 +91,8 @@ Good to know:
 
 <table>
 <tr><td><b>Device</b></td><td>Steam Deck OLED, SteamOS 3.9.10</td></tr>
-<tr><td><b>Checked</b></td><td>Slider, stick shortcut, idle dimming and wake, Steam restart, removal</td></tr>
-<tr><td><b>Not yet</b></td><td>HDR games, adaptive brightness, sleep</td></tr>
+<tr><td><b>Checked</b></td><td>Slider, stick shortcut, idle dimming and wake, HDR in Baldur’s Gate 3, Steam restart, removal</td></tr>
+<tr><td><b>Not yet</b></td><td>Adaptive brightness, sleep</td></tr>
 </table>
 
 A Steam update can change the menu and hide the switch. If that happens, [open an issue](https://github.com/twe4k/steamdeck-outdoor-brightness/issues) with your SteamOS version.
@@ -112,7 +117,7 @@ Removes the files it added, brings back Steam’s own scale and closes the debug
 
 A small user service adds the switch to Steam’s menu and stretches the brightness scale while the mode is on. The lower half stays as it was. Above it, brightness climbs faster and ends at 1000 nits.
 
-The level goes to the panel over DisplayPort AUX, with the same two commands Steam uses for HDR: the level in millinits at `0x320` and an “apply” byte at `0x32E`. We found them by disassembling Steam’s own `steamui.so`. When Steam writes its own level, the service covers it in 0.4–1.7 ms, measured on a Deck. When a game outputs HDR, it steps aside.
+The level goes to the panel over DisplayPort AUX, with the same two commands Steam uses for HDR: the level in millinits at `0x320` and an “apply” byte at `0x32E`. I found them by disassembling Steam’s own `steamui.so`. When Steam writes its own level, the service covers it in 0.4–1.7 ms, measured on a Deck. When a game outputs HDR, it steps aside.
 
 There are two files to read: [`outdoor-brightness`](outdoor-brightness), the service in plain Python, and [`ui.js`](ui.js), the menu.
 </details>

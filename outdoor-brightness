@@ -185,7 +185,7 @@ class Updates:
 
     def check(self):
         try:
-            with urllib.request.urlopen(SOURCE + "outdoor-brightness", timeout=10) as r:
+            with urllib.request.urlopen(SOURCE + "outdoor-brightness", timeout=10) as r:  # nosec B310
                 found = re.search(rb'^VERSION = "(\d+)\.(\d+)\.(\d+)"$', r.read(200_000), re.M)
         except (OSError, ValueError):
             return False
@@ -215,7 +215,7 @@ class Page:
     """A Steam page reached through its debugging port (WebSocket, localhost only)."""
 
     def __init__(self):
-        with urllib.request.urlopen("http://%s:%d/json" % CEF, timeout=3) as r:
+        with urllib.request.urlopen("http://%s:%d/json" % CEF, timeout=3) as r:  # nosec B310
             url = next(t["webSocketDebuggerUrl"] for t in json.load(r) if t["title"] == "SharedJSContext")
         self.sock = socket.create_connection(CEF, timeout=5)
         self.buf, self.ids, self.results = b"", 0, {}

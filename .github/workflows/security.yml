@@ -1,0 +1,27 @@
+name: security scan
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  bandit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Fails on findings of medium severity and above.
+      - run: pipx run bandit==1.9.4 -ll outdoor-brightness
+  codeql:
+    # GitHub runs CodeQL for free only in public repositories.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      # CodeQL finds Python by its extension.
+      - run: cp outdoor-brightness outdoor_brightness.py
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: python, javascript-typescript, actions
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
