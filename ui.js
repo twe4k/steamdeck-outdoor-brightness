@@ -38,14 +38,14 @@
   const h = (type, props) => ({ $$typeof: Symbol.for('react.transitional.element'), type, key: null, ref: null, props });
   const box = (style, ...children) => h('div', { style, children }); // fixed set of children, no keys needed
   const rows = new Set();
-  let info = {}, hdr = false;
+  let info = {}, hdr = false, install = false;
   let active = true, waiting = null, pending = null, inserted = false;
   let outdoor = null, steam = null, changedAt = 0, toggledAt = 0;
 
   // The service only cares about the latest state.
   const send = () => {
-    const state = { outdoor: !!outdoor, steam };
-    if (waiting) { waiting(state); waiting = null; } else pending = state;
+    const state = { outdoor: !!outdoor, steam, install };
+    if (waiting) { waiting(state); waiting = null; install = false; } else pending = state;
     refresh();
   };
   const refresh = () => rows.forEach((r) => r.setState({ n: (r.state.n || 0) + 1 }));
@@ -106,8 +106,23 @@
   const switchRow = () => h(Toggle, { label: T.title, description: hdr ? T.hdr : outdoor ? T.on : T.off,
     checked: !!outdoor, disabled: hdr, onChange: (on) => toggle(on) });
 
-  // Steam's native toggle: look for it among the modules already loaded.
-  const findToggle = async () => {
+  // Shows up only when GitHub has a newer version. Nothing is installed without a press.
+  const updateRow = () => {
+    const { version, state } = info.update;
+    const badge = box({ padding: '0 9px', borderRadius: '10px', fontSize: '13px', fontWeight: 700, lineHeight: '20px', color: '#2a1210',
+      background: `linear-gradient(100deg, ${WARM.join(', ')})`, fontVariantNumeric: 'tabular-nums' }, version);
+    return h(Button, {
+      label: box({ display: 'flex', alignItems: 'center', gap: '9px' }, box({}, 'Update'), badge),
+      description: { available: 'New version of Outdoor Brightness', installing: 'The menu will refresh by itself', failed: 'Could not update. Check the network' }[state],
+      disabled: state === 'installing',
+      onClick: () => { install = true; info = { ...info, update: { version, state: 'installing' } }; send(); },
+      children: { available: 'Install', installing: 'Installing…', failed: 'Try again' }[state],
+    });
+  };
+
+  // Steam's own controls: look for them among the modules already loaded.
+  const findNative = async (...tests) => {
+    const found = tests.map(() => undefined);
     for (const { name } of performance.getEntriesByType('resource')) {
       if (!/\.js(\?|$)/.test(name)) continue;
       let m;
@@ -115,18 +130,23 @@
       for (const k of Object.keys(m)) {
         let c;
         try { c = m[k]; } catch { continue; }
-        if (c?.render && src(c.render).includes('`ToggleField`,')) return c;
+        if (!c?.render) continue;
+        const code = src(c.render);
+        tests.forEach((words, i) => { if (!found[i] && words.every((w) => code.includes(w))) found[i] = c; });
       }
+      if (found.every(Boolean)) break;
     }
+    return found;
   };
-  const Toggle = await findToggle();
+  const [Toggle, Button] = await findNative(['`ToggleField`,'], ['fieldClassName', 'accessibilityNameOrder', 'childrenLayout']);
   if (!Toggle) return 'toggle not found';
 
   const sliders = new Map(); // native slider -> the same one with our rows
   const extended = (orig) => {
     if (!sliders.has(orig)) sliders.set(orig, (props) => {
       const el = extend(orig(props.inner));
-      return active && el ? h('div', { children: [{ ...el, key: 'slider' }, { ...readout(), key: 'info' }, { ...switchRow(), key: 'switch' }] }) : el;
+      return active && el ? h('div', { children: [{ ...el, key: 'slider' }, { ...readout(), key: 'info' }, { ...switchRow(), key: 'switch' },
+        info.update && Button ? { ...updateRow(), key: 'update' } : null] }) : el;
     });
     return sliders.get(orig);
   };
@@ -223,7 +243,7 @@
 
   window.__outdoor = {
     // The service awaits this promise; it resolves when the mode or the brightness changes.
-    next: () => new Promise((r) => { if (pending) { r(pending); pending = null; } else waiting = r; }),
+    next: () => new Promise((r) => { if (pending) { r(pending); pending = null; install = false; } else waiting = r; }),
     update(on, data) {
       if (outdoor === null) { outdoor = on; send(); } // the menu or Steam restarted: leave brightness alone
       else if (on !== outdoor && !pending && Date.now() - toggledAt > 1500) toggle(on, true); // switched from the shortcut

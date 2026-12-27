@@ -1,14 +1,16 @@
 #!/usr/bin/python3 -I
 """Outdoor Brightness: up to 1000 nits instead of 600 for SDR on Steam Deck OLED.
 
-usage: outdoor-brightness [toggle|on|off|status]
+usage: outdoor-brightness [toggle|on|off|status|version]
 
   toggle   switch the mode and show it on screen (default)
   on, off  switch the mode; "on" goes straight to 1000 nits
   status   print on or off
 """
-import base64, ctypes, glob, json, math, os, select, signal, socket, struct, subprocess, sys, threading, time, urllib.request
+import base64, ctypes, glob, json, math, os, re, select, signal, socket, struct, subprocess, sys, threading, time, urllib.request
 
+VERSION = "1.0.0"
+SOURCE = "https://github.com/twe4k/steamdeck-outdoor-brightness/raw/main/"
 SYSFS = "/sys/class/backlight/amdgpu_bl0/brightness"
 AUX = "/dev/drm_dp_aux0"
 SDR_MAX, PANEL_MAX, HALF = 600_000, 1_000_000, 215_783  # millinits; HALF is the middle of Steam's scale
@@ -164,6 +166,51 @@ def ambient_light(paths=glob.glob("/sys/bus/iio/devices/iio:device*/in_illuminan
     return max((v for v in map(read_number, paths) if v is not None), default=None)
 
 
+class Updates:
+    """Compares VERSION with the one on GitHub once a day. Installs only when asked to."""
+
+    def __init__(self):
+        self.version, self.state = None, "available"
+
+    def start(self):
+        threading.Thread(target=self.watch, daemon=True).start()
+
+    def watch(self):
+        due = time.time() + 20  # let the network come up
+        while True:
+            # Short naps against the wall clock: a long sleep() stands still while the Deck is suspended.
+            if time.time() >= due:
+                due = time.time() + (24 * 3600 if self.check() else 3600)
+            time.sleep(60 if due - time.time() > 60 else 5)
+
+    def check(self):
+        try:
+            with urllib.request.urlopen(SOURCE + "outdoor-brightness", timeout=10) as r:
+                found = re.search(rb'^VERSION = "(\d+)\.(\d+)\.(\d+)"$', r.read(200_000), re.M)
+        except (OSError, ValueError):
+            return False
+        if not found:
+            return False
+        latest = tuple(map(int, found.groups()))
+        newer = latest > tuple(map(int, VERSION.split(".")))
+        self.version = ".".join(map(str, latest)) if newer else None
+        return True
+
+    def info(self):
+        return self.version and {"version": self.version, "state": self.state}
+
+    def install(self):
+        if self.version and self.state != "installing":
+            self.state = "installing"
+            threading.Thread(target=self.run_installer, daemon=True).start()
+
+    def run_installer(self):
+        # A unit of its own: the installer restarts this service and would be killed along with it.
+        subprocess.run(["systemd-run", "--user", "--quiet", "--collect", "--wait", "--unit", "outdoor-brightness-update",
+                        "bash", "-o", "pipefail", "-c", f"curl -fsSL {SOURCE}install.sh | bash"])
+        self.state = "failed"  # after a successful update this process is already gone
+
+
 class Page:
     """A Steam page reached through its debugging port (WebSocket, localhost only)."""
 
@@ -253,7 +300,7 @@ def set_mode(on):
         os.remove(STATE)
 
 
-def menu_session(log):
+def menu_session(log, updates):
     page = Page()
     with open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "ui.js"), encoding="utf-8") as f:
         result = page.eval(f.read(), 30)
@@ -271,7 +318,8 @@ def menu_session(log):
                 if visible:
                     light = ambient_light()
                 info = page.eval("window.__outdoor ? window.__outdoor.update(%s, %s) : {}" % (
-                    json.dumps(os.path.exists(STATE)), json.dumps({"nits": panel.current / 1000, "lux": light})))
+                    json.dumps(os.path.exists(STATE)), json.dumps(
+                        {"nits": panel.current / 1000, "lux": light, "update": updates.info()})))
                 if not info.get("attached"):
                     raise LookupError("menu was recreated")
                 visible, updated_at = info["visible"], now
@@ -279,6 +327,8 @@ def menu_session(log):
             if state is not None:
                 panel.change(state["outdoor"], state["steam"])
                 set_mode(state["outdoor"])
+                if state["install"]:
+                    updates.install()
                 call = page.start("window.__outdoor.next()")
     finally:
         try:
@@ -294,6 +344,8 @@ def menu_session(log):
 def menu():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     last, failures = None, 0
+    updates = Updates()
+    updates.start()
 
     def log(text):
         nonlocal last, failures
@@ -304,7 +356,7 @@ def menu():
 
     while True:
         try:
-            menu_session(log)
+            menu_session(log, updates)
         except Exception as e:
             n = failures + 1
             log(f"no switch in the Steam menu yet: {type(e).__name__}: {e}")
@@ -339,6 +391,8 @@ def main(cmd):
         show(not active)
     elif cmd == "status":
         print("on" if active else "off")
+    elif cmd == "version":
+        print(VERSION)
     elif cmd in ("on", "off"):
         set_mode(cmd == "on")
     elif cmd == "menu":

@@ -86,6 +86,38 @@ class Tests(unittest.TestCase):
         delay = next(t for t, v in writes[n:] if v == round(ob.outdoor_curve(ob.position(535945)))) - at
         self.assertLess(delay, 0.02)
 
+    def test_update_check(self):
+        def answer(body):
+            r = mock.MagicMock()
+            r.__enter__.return_value.read.return_value = body
+            return mock.patch.object(ob.urllib.request, "urlopen", return_value=r)
+        with mock.patch.object(ob, "VERSION", "1.9.0"):
+            for body, ok, version in ((b'x\nVERSION = "1.10.0"\n', True, "1.10.0"), (b'VERSION = "1.9.0"\n', True, None),
+                                      (b'VERSION = "1.8.9"\n', True, None), (b"<html>", False, None),
+                                      (b'VERSION = "2.0.0<b>"\n', False, None)):
+                u = ob.Updates()
+                with answer(body):
+                    self.assertEqual((u.check(), u.version), (ok, version))
+                self.assertEqual(bool(u.info()), version is not None)
+        u = ob.Updates()
+        with mock.patch.object(ob.urllib.request, "urlopen", side_effect=OSError):  # offline
+            self.assertFalse(u.check())
+
+    def test_update_installs_once_and_reports_failure(self):
+        u, gate = ob.Updates(), threading.Event()
+        with mock.patch.object(ob.subprocess, "run", side_effect=lambda *a: gate.wait(2)) as run:
+            u.install()
+            run.assert_not_called()  # nothing to install
+            u.version = "9.0.0"
+            u.install(); u.install()
+            self.assertEqual(u.info()["state"], "installing")
+            gate.set()
+            for _ in range(100):
+                if u.state == "failed":
+                    break
+                time.sleep(0.01)
+            self.assertEqual((u.state, run.call_count), ("failed", 1))
+
     def test_mode_file(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(ob, "STATE", d + "/s"):
             for on in (True, True, False, False):
