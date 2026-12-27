@@ -1,0 +1,120 @@
+from unittest import mock
+import importlib.machinery, importlib.util, json, os, socket, sys, tempfile, threading, time, unittest
+sys.dont_write_bytecode = True
+path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "outdoor-brightness")
+spec = importlib.util.spec_from_loader("ob", importlib.machinery.SourceFileLoader("ob", path))
+ob = importlib.util.module_from_spec(spec); spec.loader.exec_module(ob)
+
+
+def frame(data, first=0x81):
+    n = len(data)
+    return bytes([first]) + (bytes([n]) if n < 126 else b"\x7e" + n.to_bytes(2, "big") if n < 65536 else b"\x7f" + n.to_bytes(8, "big")) + data
+
+
+class Tests(unittest.TestCase):
+    def page(self):
+        p = ob.Page.__new__(ob.Page)
+        p.sock, peer = socket.socketpair(); p.buf, p.ids, p.results = b"", 0, {}
+        self.addCleanup(p.sock.close); self.addCleanup(peer.close)
+        return p, peer
+
+    def panel(self, sysfs):
+        """Panel with a fake clock; returns (panel, clock, Steam level, writes)."""
+        clock, level, writes = [100.0], [sysfs], []
+        p = mock.patch.multiple(ob, steam_level=lambda: level[0], sdr_mode=lambda: True, write_panel=writes.append,
+                                time=type("T", (), {"monotonic": staticmethod(lambda: clock[0])}))
+        p.start(); self.addCleanup(p.stop)
+        return ob.Panel(), clock, level, writes
+
+    def test_curves(self):
+        # Levels from sysfs on a real Deck OLED; above TOP, the target Steam itself reports.
+        for v, level in ((0.1, 3411), (0.3, 27131), (0.5, 215783), (0.7, 362903), (0.85, 535945), (0.92, 522330), (1, 600000)):
+            self.assertAlmostEqual(ob.steam_curve(v) / level, 1, delta=0.002)
+        self.assertEqual(ob.outdoor_curve(0.4), ob.steam_curve(0.4))
+        self.assertAlmostEqual(ob.outdoor_curve(1), 1_000_000, delta=1)
+        for v in (0.1, 0.45, 0.6, 0.85):
+            self.assertAlmostEqual(ob.position(ob.steam_curve(v)), v, places=3)
+        steps = [ob.outdoor_curve(i / 100) for i in range(101)]
+        self.assertEqual(steps, sorted(steps))
+
+    def test_normal_mode_never_writes(self):
+        p, clock, level, writes = self.panel(300000)
+        p.change(False, 0.95)
+        for _ in range(50):
+            p.tick(); clock[0] += 0.1
+        self.assertEqual(writes, [])
+        self.assertFalse(p.settling())
+
+    def test_outdoor_dims_and_wakes_with_steam(self):
+        p, clock, level, writes = self.panel(535945)
+        def later(sysfs=None):
+            clock[0] += 3
+            level[0] = sysfs or level[0]
+            p.tick()
+            return p.current
+        p.change(True, 1.0)
+        p.tick()
+        self.assertEqual(p.current, 1_000_000)
+        level[0] = 513368                           # late write from Steam
+        p.tick()
+        self.assertEqual(p.current, 1_000_000)
+        self.assertLess(later(76515), 100_000)      # idle dimming
+        n = len(writes)
+        later(); self.assertEqual(len(writes), n)   # and we do not fight it
+        self.assertEqual(later(599843), 1_000_000)  # woke up
+        self.assertEqual(writes[-1], 1_000_000)
+        p.change(False, 1.0)
+        p.tick()
+        self.assertEqual(writes[-1], 600_000)       # turned off: normal maximum at once
+
+    @unittest.skipUnless(sys.platform == "linux", "inotify is Linux only")
+    def test_steam_write_is_covered_at_once(self):
+        writes = []
+        with tempfile.NamedTemporaryFile("w") as f:
+            def steam(v):
+                f.seek(0); f.truncate(); f.write(str(v)); f.flush()
+                return time.monotonic()
+            steam(362903)
+            with mock.patch.multiple(ob, SYSFS=f.name, sdr_mode=lambda: True, STATE=f.name,
+                                     write_panel=lambda v: writes.append((time.monotonic(), v))):
+                p = ob.Panel(); p.start()
+                p.change(True, 0.7)
+                time.sleep(0.4)                        # the thread has settled and waits
+                n, at = len(writes), steam(535945)     # Steam made a step, the menu event has not arrived yet
+                time.sleep(0.1)
+                p.close()
+        delay = next(t for t, v in writes[n:] if v == round(ob.outdoor_curve(ob.position(535945)))) - at
+        self.assertLess(delay, 0.02)
+
+    def test_mode_file(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(ob, "STATE", d + "/s"):
+            for on in (True, True, False, False):
+                ob.set_mode(on)
+                self.assertEqual(os.path.exists(ob.STATE), on)
+
+    def test_click_arriving_during_other_call_is_kept(self):
+        p, peer = self.page()
+        click, other = p.start("a"), p.start("b")
+        msg = lambda i, v: json.dumps({"id": i, "result": {"result": {"value": v}}}).encode()
+        data = frame(b"hi", 0x89) + frame(msg(click, False)) + frame(msg(other, "x" * 70000))
+        threading.Thread(target=peer.sendall, args=(data,), daemon=True).start()  # larger than the socket buffer
+        self.assertEqual(len(p.wait(other, 2)), 70000)
+        self.assertIs(p.wait(click, 0), False)
+
+    def test_fragments_and_timeout(self):
+        p, peer = self.page()
+        c = p.start("a")
+        self.assertIsNone(p.wait(c, 0.05))
+        body = json.dumps({"id": c, "result": {"result": {"value": "é"}}}, ensure_ascii=False).encode()
+        peer.sendall(frame(body[:20], 0x01) + frame(body[20:], 0x80))
+        self.assertEqual(p.wait(c, 2), "é")
+
+    def test_js_error_raises(self):
+        p, peer = self.page()
+        c = p.start("a")
+        peer.sendall(frame(json.dumps({"id": c, "result": {"result": {}, "exceptionDetails": {}}}).encode()))
+        with self.assertRaises(RuntimeError):
+            p.wait(c, 2)
+
+
+unittest.main()

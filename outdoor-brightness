@@ -1,0 +1,352 @@
+#!/usr/bin/python3 -I
+"""Outdoor Brightness: up to 1000 nits instead of 600 for SDR on Steam Deck OLED.
+
+usage: outdoor-brightness [toggle|on|off|status]
+
+  toggle   switch the mode and show it on screen (default)
+  on, off  switch the mode; "on" goes straight to 1000 nits
+  status   print on or off
+"""
+import base64, ctypes, glob, json, math, os, select, signal, socket, struct, subprocess, sys, threading, time, urllib.request
+
+SYSFS = "/sys/class/backlight/amdgpu_bl0/brightness"
+AUX = "/dev/drm_dp_aux0"
+SDR_MAX, PANEL_MAX, HALF = 600_000, 1_000_000, 215_783  # millinits; HALF is the middle of Steam's scale
+GAIN_ONE = 0x3F800000  # 1.0f
+STATE = f"/run/user/{os.getuid()}/outdoor-brightness"  # the file exists while the mode is on
+CEF = ("127.0.0.1", 8080)
+
+
+def steam_curve(v):
+    """Slider position 0..1 -> millinits. Recorded on a Deck OLED, same formulas as in ui.js."""
+    if v <= 0.5:
+        return 1209 * math.exp(10.369 * v)
+    level = HALF * math.exp(2.6 * (v - 0.5))
+    return level if level < SDR_MAX else SDR_MAX * math.exp(1.733 * (v - 1))
+
+
+TOP = 0.5 + math.log(SDR_MAX / HALF) / 2.6  # above this Steam writes straight to the panel and sysfs freezes
+
+
+def outdoor_curve(v):
+    if v <= 0.5:
+        return steam_curve(v)
+    return min(PANEL_MAX, HALF * math.exp(2 * math.log(PANEL_MAX / HALF) * (v - 0.5)))
+
+
+def position(level):
+    """Inverse of steam_curve for a level read from sysfs."""
+    if level <= HALF:
+        return max(0, math.log(max(level, 1) / 1209) / 10.369)
+    return 0.5 + math.log(level / HALF) / 2.6
+
+
+def steam_level():
+    with open(SYSFS) as f:
+        return int(f.read())
+
+
+def write_panel(level):
+    with open(AUX, "wb", buffering=0) as f:
+        f.seek(0x320)  # DP_SOURCE_BACKLIGHT_LEVEL
+        f.write(struct.pack("<I", level))
+        f.seek(0x32E)  # DP_SOURCE_BACKLIGHT_CONTROL
+        f.write(b"\x01")
+
+
+def sdr_mode():
+    """False while HDR is shown (Steam drives the panel itself) or outside Gaming Mode."""
+    try:
+        out = subprocess.run(["xprop", "-display", ":0", "-root", "GAMESCOPE_SDR_INPUT_GAIN"],
+                             capture_output=True, text=True, timeout=2).stdout
+        return int(out.rsplit("=", 1)[1]) == GAIN_ONE
+    except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
+        return False
+
+
+# menu is the long-running service: it adds the switch under Steam's brightness slider (ui.js) and,
+# while the mode is on, writes a level above the one Steam has set. The level goes over DisplayPort
+# AUX with the same two commands Steam uses to raise brightness for HDR.
+# The other commands only change the mode. After a reboot the mode is off.
+
+
+class Panel:
+    """Keeps the right level on the panel while the mode is on.
+
+    On every brightness step Steam first writes its own, darker level. To keep that from
+    showing as a flicker, a separate thread learns about the write at once (inotify) and
+    repeats our level every few milliseconds for a quarter of a second after a change.
+    """
+
+    SETTLE, BURST, REFRESH = 0.25, 0.004, 2
+
+    def __init__(self):
+        self.outdoor, self.steam = False, None
+        self.sysfs, self.dimmed = steam_level(), False
+        self.event_at = self.sysfs_at = self.written_at = self.sdr_at = -10
+        self.written, self.sdr, self.current = None, False, self.sysfs
+        self.lock, self.closed, self.thread = threading.Lock(), False, None
+
+    def start(self):
+        libc = ctypes.CDLL(None)
+        self.watch, (self.bell, self.ring) = libc.inotify_init(), os.pipe()
+        libc.inotify_add_watch(self.watch, SYSFS.encode(), 0x2)  # IN_MODIFY
+        self.thread = threading.Thread(target=self.hold, daemon=True)
+        self.thread.start()
+
+    def close(self):
+        self.closed = True
+        os.write(self.ring, b"x")
+        self.thread.join(2)
+        for fd in (self.watch, self.bell, self.ring):
+            os.close(fd)
+
+    def hold(self):
+        while not self.closed:
+            try:
+                self.tick()
+            except OSError as e:
+                print(f"panel write failed: {e}", flush=True)
+                time.sleep(1)
+            ready, _, _ = select.select([self.watch, self.bell], [], [], self.BURST if self.settling() else self.REFRESH)
+            for fd in ready:
+                os.read(fd, 4096)
+
+    def change(self, outdoor, steam):
+        with self.lock:
+            if self.outdoor or outdoor:  # never touch the panel in normal mode
+                self.event_at = time.monotonic()
+            self.outdoor, self.steam, self.dimmed = outdoor, steam, False
+        if self.thread:
+            os.write(self.ring, b"x")
+
+    def level(self):
+        now = steam_level()
+        if now != self.sysfs:
+            # A drop without a slider move means Steam dimmed the idle screen; a rise means it woke up.
+            self.dimmed = now < self.sysfs and time.monotonic() - self.event_at > 0.5
+            self.sysfs, self.sysfs_at = now, time.monotonic()
+        top = self.steam is not None and self.steam > TOP and not self.dimmed
+        v = self.steam if top else position(now)
+        return round((outdoor_curve if self.outdoor else steam_curve)(v))
+
+    def tick(self):
+        with self.lock:
+            self.current = level = self.level()
+            now = time.monotonic()
+            # Repeat the level at rest too: the panel loses it after sleep or a mode change.
+            if now - self.event_at < self.SETTLE or self.outdoor and level > HALF and (
+                    self.settling() or level != self.written or now - self.written_at >= self.REFRESH * 0.9):
+                if self.sysfs > 0 and self.sdr_now(now):
+                    write_panel(level)
+                    self.written, self.written_at = level, now
+
+    def settling(self):
+        return time.monotonic() - max(self.event_at, self.sysfs_at if self.outdoor else -10) < self.SETTLE
+
+    def sdr_now(self, now):
+        # The check takes about ten milliseconds, so mid-change a recent answer is good enough.
+        if now - self.sdr_at > (self.REFRESH * 1.5 if self.settling() else 0.5):
+            self.sdr, self.sdr_at = sdr_mode(), time.monotonic()
+        return self.sdr
+
+
+def read_number(path):
+    try:
+        with open(path) as f:
+            return float(f.read())
+    except (OSError, ValueError):
+        return None
+
+
+def ambient_light(paths=glob.glob("/sys/bus/iio/devices/iio:device*/in_illuminance_input")):
+    # There are two sensors: take the higher one, a hand may cover the other.
+    return max((v for v in map(read_number, paths) if v is not None), default=None)
+
+
+class Page:
+    """A Steam page reached through its debugging port (WebSocket, localhost only)."""
+
+    def __init__(self):
+        with urllib.request.urlopen("http://%s:%d/json" % CEF, timeout=3) as r:
+            url = next(t["webSocketDebuggerUrl"] for t in json.load(r) if t["title"] == "SharedJSContext")
+        self.sock = socket.create_connection(CEF, timeout=5)
+        self.buf, self.ids, self.results = b"", 0, {}
+        self.sock.sendall((f"GET /{url.split('/', 3)[3]} HTTP/1.1\r\nHost: {CEF[0]}:{CEF[1]}\r\n"
+                           "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\n"
+                           f"Sec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode()}\r\n\r\n").encode())
+        while b"\r\n\r\n" not in self.buf:
+            self._fill()
+        head, self.buf = self.buf.split(b"\r\n\r\n", 1)
+        if b" 101 " not in head.split(b"\r\n")[0]:
+            raise ConnectionError("Steam refused the connection")
+
+    def _fill(self):
+        data = self.sock.recv(65536)
+        if not data:
+            raise ConnectionError("Steam closed the connection")
+        self.buf += data
+
+    def _take(self, n):
+        while len(self.buf) < n:
+            self._fill()
+        out, self.buf = self.buf[:n], self.buf[n:]
+        return out
+
+    def _send(self, data, opcode=1):
+        n, mask = len(data), os.urandom(4)
+        size = bytes([0x80 | n]) if n < 126 else b"\xfe" + struct.pack(">H", n) if n < 65536 else b"\xff" + struct.pack(">Q", n)
+        self.sock.sendall(bytes([0x80 | opcode]) + size + mask + bytes(b ^ mask[i & 3] for i, b in enumerate(data)))
+
+    def _message(self):
+        out = b""
+        while True:
+            first, n = self._take(2)
+            n &= 0x7F
+            if n == 126:
+                n, = struct.unpack(">H", self._take(2))
+            elif n == 127:
+                n, = struct.unpack(">Q", self._take(8))
+            data, op = self._take(n), first & 0x0F
+            if op == 8:
+                raise ConnectionError("Steam closed the connection")
+            if op == 9:
+                self._send(data, 10)
+            elif op in (0, 1):
+                out += data
+                if first & 0x80:
+                    return json.loads(out)
+
+    def start(self, js):
+        self.ids += 1
+        self._send(json.dumps({"id": self.ids, "method": "Runtime.evaluate", "params": {
+            "expression": js, "awaitPromise": True, "returnByValue": True}}).encode())
+        return self.ids
+
+    def wait(self, call, timeout):
+        """Result of the call, or None if it is not ready within timeout seconds."""
+        end = time.monotonic() + timeout
+        while call not in self.results:
+            left = end - time.monotonic()
+            if left <= 0:
+                return None
+            if self.buf or select.select([self.sock], [], [], left)[0]:
+                m = self._message()
+                if "id" in m:
+                    self.results[m["id"]] = m
+        m = self.results.pop(call)
+        if "error" in m or "exceptionDetails" in m["result"]:
+            raise RuntimeError(str(m)[:300])
+        return m["result"]["result"].get("value")
+
+    def eval(self, js, timeout=10):
+        value = self.wait(self.start(js), timeout)
+        if value is None:
+            raise TimeoutError("Steam did not answer")
+        return value
+
+
+def set_mode(on):
+    if on:
+        open(STATE, "w").close()
+    elif os.path.exists(STATE):
+        os.remove(STATE)
+
+
+def menu_session(log):
+    page = Page()
+    with open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "ui.js"), encoding="utf-8") as f:
+        result = page.eval(f.read(), 30)
+    panel = Panel()
+    panel.start()
+    try:
+        if result != "ok":
+            raise LookupError(result)
+        log("switch added to the Steam menu")
+        light, updated_at, visible = None, -10, False
+        call = page.start("window.__outdoor.next()")
+        while True:
+            now = time.monotonic()
+            if now - updated_at >= (0.25 if visible else 2):
+                if visible:
+                    light = ambient_light()
+                info = page.eval("window.__outdoor ? window.__outdoor.update(%s, %s) : {}" % (
+                    json.dumps(os.path.exists(STATE)), json.dumps({"nits": panel.current / 1000, "lux": light})))
+                if not info.get("attached"):
+                    raise LookupError("menu was recreated")
+                visible, updated_at = info["visible"], now
+            state = page.wait(call, 0.25 if visible else 2)
+            if state is not None:
+                panel.change(state["outdoor"], state["steam"])
+                set_mode(state["outdoor"])
+                call = page.start("window.__outdoor.next()")
+    finally:
+        try:
+            page.eval("window.__outdoor?.remove(); 1", 2)
+        except Exception:
+            pass
+        page.sock.close()
+        panel.close()
+        if os.path.exists(STATE) and sdr_mode():  # without the service the scale is back to normal
+            write_panel(min(steam_level(), SDR_MAX))
+
+
+def menu():
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    last, failures = None, 0
+
+    def log(text):
+        nonlocal last, failures
+        failures = 0
+        if text != last:
+            print(text, flush=True)
+            last = text
+
+    while True:
+        try:
+            menu_session(log)
+        except Exception as e:
+            n = failures + 1
+            log(f"no switch in the Steam menu yet: {type(e).__name__}: {e}")
+            failures = n
+        # Steam takes about a minute to start; after that check less often.
+        time.sleep(3 if failures < 30 else 60)
+
+
+def show(on):
+    """Big full-screen message for 3 seconds."""
+    import tkinter as tk
+    bg, fg = ("#ffd400", "#000000") if on else ("#202020", "#ffffff")
+    w = tk.Tk(className="outdoor-brightness")
+    w.title("Outdoor Brightness")
+    w.geometry("1280x800+0+0")
+    w.attributes("-fullscreen", True)
+    w.configure(bg=bg)
+    box = tk.Frame(w, bg=bg)
+    box.place(relx=0.5, rely=0.5, anchor="center")
+    tk.Label(box, text="ON" if on else "OFF", bg=bg, fg=fg,
+             font=("Noto Sans", -150, "bold")).pack()
+    tk.Label(box, text="Outdoor brightness: up to 1000 nits" if on else "Normal brightness",
+             bg=bg, fg=fg, font=("Noto Sans", -48)).pack()
+    w.after(3000, w.destroy)
+    w.mainloop()
+
+
+def main(cmd):
+    active = os.path.exists(STATE)
+    if cmd == "toggle":
+        set_mode(not active)
+        show(not active)
+    elif cmd == "status":
+        print("on" if active else "off")
+    elif cmd in ("on", "off"):
+        set_mode(cmd == "on")
+    elif cmd == "menu":
+        menu()
+    else:
+        sys.exit(__doc__)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "toggle"))
