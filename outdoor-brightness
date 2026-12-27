@@ -107,8 +107,8 @@ class Panel:
         while not self.closed:
             try:
                 self.tick()
-            except OSError as e:
-                print(f"panel write failed: {e}", flush=True)
+            except (OSError, ValueError) as e:  # an unreadable level must not end the thread
+                print(f"panel update failed: {e}", flush=True)
                 time.sleep(1)
             ready, _, _ = select.select([self.watch, self.bell], [], [], self.BURST if self.settling() else self.REFRESH)
             for fd in ready:

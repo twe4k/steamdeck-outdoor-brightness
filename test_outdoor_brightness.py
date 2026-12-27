@@ -70,9 +70,10 @@ class Tests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == "linux", "inotify is Linux only")
     def test_steam_write_is_covered_at_once(self):
         writes = []
-        with tempfile.NamedTemporaryFile("w") as f:
+        # Rewritten in place, like sysfs: after truncating a file on a disk, a read can stall for tens of milliseconds.
+        with tempfile.NamedTemporaryFile(dir="/dev/shm") as f:
             def steam(v):
-                f.seek(0); f.truncate(); f.write(str(v)); f.flush()
+                os.pwrite(f.fileno(), str(v).encode(), 0)
                 return time.monotonic()
             steam(362903)
             with mock.patch.multiple(ob, SYSFS=f.name, sdr_mode=lambda: True, STATE=f.name,
@@ -85,6 +86,22 @@ class Tests(unittest.TestCase):
                 p.close()
         delay = next(t for t, v in writes[n:] if v == round(ob.outdoor_curve(ob.position(535945)))) - at
         self.assertLess(delay, 0.02)
+
+    def test_thread_survives_an_unreadable_level(self):
+        p, ticks = ob.Panel.__new__(ob.Panel), []
+        p.closed, p.settling = False, lambda: True
+        p.watch, (p.bell, p.ring) = os.open(os.devnull, os.O_RDONLY), os.pipe()
+        def tick():
+            ticks.append(1)
+            if len(ticks) == 1:
+                raise ValueError("empty file")
+            p.closed = True
+        p.tick = tick
+        with mock.patch.object(ob.time, "sleep"), mock.patch("builtins.print"):
+            p.hold()
+        for fd in (p.watch, p.bell, p.ring):
+            os.close(fd)
+        self.assertEqual(len(ticks), 2)
 
     def test_update_check(self):
         def answer(body):
