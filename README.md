@@ -16,16 +16,15 @@ curl -fsSL https://github.com/twe4k/steamdeck-outdoor-brightness/raw/main/instal
 
 <br>
 
-<p align="center"><img src="docs/demo.webp" width="100%" alt="The switch turns on, a warm zone appears above 600 nits and the reading climbs to 1000."></p>
+<p align="center"><img src="docs/demo.webp" width="100%" alt="Recorded on a Steam Deck. Switched off, the slider ends at 600 nits. Flip the switch: same brightness, with room above it. Push further: the same slider goes up to 1000 nits."></p>
 
-<p align="center">Press&nbsp;<kbd>&nbsp;•••&nbsp;</kbd>&nbsp;→&nbsp;<b>Quick Settings</b>&nbsp;→&nbsp;<b>Brightness</b></p>
+<p align="center"><sub>Recorded on a Steam Deck OLED.</sub></p>
 
 <br>
 
-<p align="center">
-  <img src="docs/shortcut.webp" width="49%" alt="Works when you can’t see the menu. Steam and left stick up goes all the way to 1000 nits.">
-  <img src="docs/range.webp" width="49%" alt="Two thirds more light on screen: 1000 nits instead of 600 at full brightness in non-HDR games.">
-</p>
+<p align="center"><img src="docs/deck.webp" width="100%" alt="Screenshot of the whole Steam Deck screen: Quick Settings with the brightness slider at 1000 nits and Outdoor brightness switched on."></p>
+
+<p align="center">Press&nbsp;<kbd>&nbsp;•••&nbsp;</kbd>&nbsp;→&nbsp;<b>Quick Settings</b>&nbsp;→&nbsp;<b>Brightness</b></p>
 
 <br>
 
@@ -33,22 +32,48 @@ curl -fsSL https://github.com/twe4k/steamdeck-outdoor-brightness/raw/main/instal
 
 <table>
 <tr>
-<td width="33%" valign="top"><b>No jumps</b><br><br>Turning it on keeps your current brightness and adds headroom above it.</td>
-<td width="33%" valign="top"><b>Knows where you are</b><br><br>A tiny sky under the slider follows the light sensor, from a dim room to direct sun.</td>
-<td width="33%" valign="top"><b>Still rests</b><br><br>The screen dims when idle, then wakes at the level you left.</td>
+<td width="50%" valign="top"><b>No jumps</b><br><br>Turning it on keeps your current brightness and adds headroom above it.</td>
+<td width="50%" valign="top"><b>Works when you can’t see the menu</b><br><br>Hold <kbd>STEAM</kbd> and push the left stick up. Steam’s own shortcut now goes all the way to 1000 nits.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>Knows where you are</b><br><br>A tiny sky under the slider follows the light sensor, from a dim room to direct sun.</td>
+<td width="50%" valign="top"><b>Still rests</b><br><br>The screen dims when idle, then wakes at the level you left.</td>
 </tr>
 </table>
 
 <br>
 
-## Before you turn it on
+## Where the extra light comes from
+
+The panel in your Deck is built to reach 1000 nits. SteamOS opens that range only when a game outputs HDR, and stops everything else at 600.
+
+Outdoor Brightness asks the panel for a higher level with **the same commands Steam sends for HDR**, but for a regular picture. It borrows the brightness of HDR, not HDR itself: colors and contrast are not converted, the whole picture just gets brighter.
+
+<table>
+<tr><th></th><th align="left">Regular game</th><th align="left">With Outdoor Brightness</th><th align="left">HDR game</th></tr>
+<tr><td><b>Top of the scale</b></td><td>600 nits</td><td><b>1000 nits</b></td><td>1000 nits</td></tr>
+<tr><td><b>Picture</b></td><td>SDR</td><td>SDR, unchanged</td><td>HDR</td></tr>
+<tr><td><b>Who sets the level</b></td><td>Steam</td><td>Outdoor Brightness</td><td>Steam, we step aside</td></tr>
+</table>
+
+<br>
+
+## What it leaves alone
+
+<table>
+<tr><td width="22%" valign="top"><b>Hardware</b></td><td>No firmware, voltage or overclocking. The only thing the panel gets is a brightness level, and nothing is saved in it.</td></tr>
+<tr><td valign="top"><b>SteamOS</b></td><td>No root and no password, so system files cannot be changed. Everything is installed in your home folder.</td></tr>
+<tr><td valign="top"><b>Steam</b></td><td>Its files are not edited. The switch is added to the menu while Steam is running. One empty file in the Steam folder turns on its debugging port.</td></tr>
+<tr><td valign="top"><b>Your way back</b></td><td>Flip the switch, and Steam’s own scale returns. After a reboot the mode is off. One command <a href="#uninstall">removes everything</a>.</td></tr>
+</table>
 
 > [!WARNING]
-> Valve does not offer 1000 nits for regular content. Higher brightness drains the battery faster, warms the panel and ages an OLED sooner. Use it in the sun and turn it off indoors.
+> Not changing the hardware does not mean no wear. HDR mostly uses 1000 nits for small highlights, and here the whole picture gets brighter. That drains the battery faster, warms the panel and ages an OLED sooner, and Valve does not offer it for regular games. Use it in the sun and turn it off indoors.
 
-- After a reboot the mode is off.
+Good to know:
+
 - Nits are calculated from the level sent to the panel, not measured.
-- It uses Steam’s local debugging port, as Decky Loader does. The port is reachable only from the Deck itself, but any program running there can control the Steam interface through it.
+- The debugging port is the one Decky Loader uses. It is reachable only from the Deck itself, but any program running there can control the Steam interface through it.
 - Once a day it asks GitHub for the latest version number. Updates install only when you press **Install**. It sends no data about you or your Deck.
 
 <br>
@@ -65,10 +90,20 @@ A Steam update can change the menu and hide the switch. If that happens, [open a
 
 <br>
 
+## Uninstall
+
+```bash
+curl -fsSL https://github.com/twe4k/steamdeck-outdoor-brightness/raw/main/install.sh | bash -s uninstall
+```
+
+Removes the files it added, brings back Steam’s own scale and closes the debugging port, unless Decky is installed or the port was already on.
+
+<br>
+
 ## More
 
 <details>
-<summary><b>How it works</b></summary>
+<summary><b>Under the hood</b></summary>
 <br>
 
 A small user service adds the switch to Steam’s menu and stretches the brightness scale while the mode is on. The lower half stays as it was. Above it, brightness climbs faster and ends at 1000 nits.
@@ -87,17 +122,6 @@ The installer adds **Outdoor Brightness** to the desktop app list. Add it to Ste
 ```bash
 ~/.local/bin/outdoor-brightness toggle   # also: on, off, status
 ```
-</details>
-
-<details>
-<summary><b>Uninstall</b></summary>
-<br>
-
-```bash
-curl -fsSL https://github.com/twe4k/steamdeck-outdoor-brightness/raw/main/install.sh | bash -s uninstall
-```
-
-Removes the files it added, brings back Steam’s own scale and closes the debugging port, unless Decky is installed or the port was already on.
 </details>
 
 <br>
