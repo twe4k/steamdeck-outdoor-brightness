@@ -21,6 +21,12 @@ curl -fsSL https://github.com/twe4k/steamdeck-outdoor-brightness/raw/main/instal
 
 <br>
 
+<p align="center"><img src="docs/compare.webp" width="100%" alt="A Steam Deck OLED running a game, filmed by a camera. A line moves across the screen: 600 nits on the left, 1000 nits and visibly brighter on the right."></p>
+
+<p align="center"><sub>Left 600 nits, right 1000. Same camera settings, same processing for both halves.<br>In this footage the screen gives off about 1.6 times more light.</sub></p>
+
+<br>
+
 <p align="center"><img src="docs/demo.webp" width="100%" alt="Recorded on a Steam Deck. Switched off, the slider ends at 600 nits. Flip the switch: same brightness, with room above it. Push further: the same slider goes up to 1000 nits."></p>
 
 <p align="center"><sub>Recorded on a Steam Deck OLED.</sub></p>
@@ -37,7 +43,7 @@ curl -fsSL https://github.com/twe4k/steamdeck-outdoor-brightness/raw/main/instal
 
 <table>
 <tr>
-<td width="50%" valign="top"><b>No jumps</b><br><br>Turning it on keeps your current brightness and adds headroom above it.</td>
+<td width="50%" valign="top"><b>No jumps</b><br><br>Turning it on keeps your current brightness and adds headroom above it. A level above 600 nits comes back the next time you turn it on.</td>
 <td width="50%" valign="top"><b>Works when you can’t see the menu</b><br><br>Hold <kbd>STEAM</kbd> and push the left stick up. Steam’s own shortcut now goes all the way to 1000 nits.</td>
 </tr>
 <tr>
@@ -81,7 +87,7 @@ It borrows the brightness of HDR, not HDR itself: colors and contrast are not co
 
 Good to know:
 
-- Nits are calculated from the level sent to the panel. I have not checked them with a light meter.
+- Nits are calculated from the level sent to the panel. I have not checked them with a light meter, only compared 600 and 1000 with a camera.
 - The debugging port is the one [Decky Loader turns on](https://github.com/SteamDeckHomebrew/decky-installer/blob/main/cli/install_release.sh) too. It is reachable only from the Deck itself, but any program running there can control the Steam interface through it.
 - Once a day it asks GitHub for the latest version number. Updates install only when you press **Install**. It sends no data about you or your Deck.
 
@@ -126,7 +132,8 @@ In a bright daytime scene, 1000 nits took **0.6 W more** than Steam’s usual 60
 <tr><td><b>Device</b></td><td>Steam Deck OLED, SteamOS 3.9.10</td></tr>
 <tr><td><b>Checked</b></td><td>Slider, stick shortcut, idle dimming, sleep and wake, adaptive brightness, HDR in Baldur’s Gate 3, Steam restart, removal</td></tr>
 <tr><td><b>Resources</b></td><td>About 9 MB of memory. 0.03% of one CPU core with the mode off, 0.13% with it on<br><sub>The background service with the menu closed, 10 to 20-second averages</sub></td></tr>
-<tr><td><b>Not measured</b></td><td>Real nits with a light meter</td></tr>
+<tr><td><b>Light</b></td><td>About 1.6 times more at 1000 nits than at 600. The commands ask for 1.67<br><sub>Bright grass in a game, filmed indoors in Apple Log with exposure locked. Reflections on the glass lower the ratio a little</sub></td></tr>
+<tr><td><b>Not measured</b></td><td>Exact nits with a light meter</td></tr>
 </table>
 
 A Steam update can change the menu and hide the switch. If that happens, [open an issue](https://github.com/twe4k/steamdeck-outdoor-brightness/issues) with your SteamOS version.
