@@ -104,10 +104,8 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(ticks), 2)
 
     def test_update_check(self):
-        def answer(body):
-            r = mock.MagicMock()
-            r.__enter__.return_value.read.return_value = body
-            return mock.patch.object(ob.urllib.request, "urlopen", return_value=r)
+        def answer(body, code=0):
+            return mock.patch.object(ob.subprocess, "run", return_value=mock.Mock(stdout=body, returncode=code))
         with mock.patch.object(ob, "VERSION", "1.9.0"):
             for body, ok, version in ((b'x\nVERSION = "1.10.0"\n', True, "1.10.0"), (b'VERSION = "1.9.0"\n', True, None),
                                       (b'VERSION = "1.8.9"\n', True, None), (b"<html>", False, None),
@@ -117,8 +115,50 @@ class Tests(unittest.TestCase):
                     self.assertEqual((u.check(), u.version), (ok, version))
                 self.assertEqual(bool(u.info()), version is not None)
         u = ob.Updates()
-        with mock.patch.object(ob.urllib.request, "urlopen", side_effect=OSError):  # offline
-            self.assertFalse(u.check())
+        with answer(b'VERSION = "9.0.0"\n', 28):  # the download broke off
+            self.assertEqual((u.check(), u.version), (False, None))
+        for error in (OSError, ob.subprocess.TimeoutExpired("curl", 15)):
+            with mock.patch.object(ob.subprocess, "run", side_effect=error):
+                self.assertFalse(u.check())
+
+    def connect(self, *answers):
+        """Page against a fake Steam that gives these answers; returns (page or exception, requests)."""
+        server, requests = socket.create_server(("127.0.0.1", 0)), []
+        self.addCleanup(server.close)
+
+        def serve():
+            s, _ = server.accept()
+            with s:
+                for a in answers:
+                    r = b""
+                    while b"\r\n\r\n" not in r:
+                        r += s.recv(4096)
+                    requests.append(r)
+                    for i in range(0, len(a), 40):  # arrives in pieces
+                        s.sendall(a[i:i + 40]); time.sleep(0.001)
+        t = threading.Thread(target=serve, daemon=True); t.start()
+        with mock.patch.object(ob, "CEF", server.getsockname()):
+            try:
+                p = ob.Page(); self.addCleanup(p.sock.close)
+            except Exception as e:
+                p = e
+        t.join(2)
+        return p, requests
+
+    def test_connection(self):
+        def pages(*titles):
+            body = json.dumps([{"title": t, "webSocketDebuggerUrl": f"ws://127.0.0.1:8080/devtools/page/{t}"} for t in titles]).encode()
+            return b"HTTP/1.1 200 OK\r\nContent-Length:%d\r\n\r\n" % len(body) + body
+        upgrade = b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: WebSocket\r\n\r\n"
+        p, requests = self.connect(pages("Steam", "SharedJSContext"), upgrade + frame(b'{"id": 1, "result": {"result": {"value": 5}}}'))
+        self.assertIsInstance(p, ob.Page)
+        self.assertEqual(p.wait(p.start("a"), 2), 5)  # nothing after the head is lost
+        self.assertTrue(requests[0].startswith(b"GET /json HTTP/1.1\r\n"))
+        self.assertTrue(requests[1].startswith(b"GET /devtools/page/SharedJSContext HTTP/1.1\r\n"))
+        for answers, error in (((pages("Steam"),), LookupError), ((b"HTTP/1.1 500 No\r\n\r\n",), ConnectionError),
+                               ((b"HTTP/1.1 200 OK\r\n\r\n",), ConnectionError), ((b"",), ConnectionError),
+                               ((pages("SharedJSContext"), b"HTTP/1.1 403 No\r\n\r\n"), ConnectionError)):
+            self.assertIsInstance(self.connect(*answers)[0], error)
 
     def test_update_installs_once_and_reports_failure(self):
         u, gate = ob.Updates(), threading.Event()

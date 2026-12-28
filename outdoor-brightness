@@ -7,9 +7,9 @@ usage: outdoor-brightness [toggle|on|off|status|version]
   on, off  switch the mode; "on" goes straight to 1000 nits
   status   print on or off
 """
-import base64, ctypes, glob, json, math, os, re, select, signal, socket, struct, subprocess, sys, threading, time, urllib.request
+import base64, ctypes, glob, json, math, os, re, select, signal, socket, struct, subprocess, sys, threading, time
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 SOURCE = "https://github.com/twe4k/steamdeck-outdoor-brightness/raw/main/"
 SYSFS = "/sys/class/backlight/amdgpu_bl0/brightness"
 AUX = "/dev/drm_dp_aux0"
@@ -184,12 +184,14 @@ class Updates:
             time.sleep(60 if due - time.time() > 60 else 5)
 
     def check(self):
+        # curl, not urllib: that would keep about 7 MB in memory all day for one request.
         try:
-            with urllib.request.urlopen(SOURCE + "outdoor-brightness", timeout=10) as r:  # nosec B310
-                found = re.search(rb'^VERSION = "(\d+)\.(\d+)\.(\d+)"$', r.read(200_000), re.M)
-        except (OSError, ValueError):
+            r = subprocess.run(["curl", "-fsSL", "--max-time", "10", SOURCE + "outdoor-brightness"],
+                               capture_output=True, timeout=15)
+        except (OSError, subprocess.TimeoutExpired):
             return False
-        if not found:
+        found = re.search(rb'^VERSION = "(\d+)\.(\d+)\.(\d+)"$', r.stdout, re.M)
+        if r.returncode or not found:
             return False
         latest = tuple(map(int, found.groups()))
         newer = latest > tuple(map(int, VERSION.split(".")))
@@ -215,18 +217,32 @@ class Page:
     """A Steam page reached through its debugging port (WebSocket, localhost only)."""
 
     def __init__(self):
-        with urllib.request.urlopen("http://%s:%d/json" % CEF, timeout=3) as r:  # nosec B310
-            url = next(t["webSocketDebuggerUrl"] for t in json.load(r) if t["title"] == "SharedJSContext")
         self.sock = socket.create_connection(CEF, timeout=5)
         self.buf, self.ids, self.results = b"", 0, {}
-        self.sock.sendall((f"GET /{url.split('/', 3)[3]} HTTP/1.1\r\nHost: {CEF[0]}:{CEF[1]}\r\n"
-                           "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\n"
-                           f"Sec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode()}\r\n\r\n").encode())
+        try:
+            size = re.search(rb"\r\ncontent-length: *(\d+)", self._get("/json", 200), re.I)
+            if not size:
+                raise ConnectionError("Steam sent no list of pages")
+            url = next((t["webSocketDebuggerUrl"] for t in json.loads(self._take(int(size[1])))
+                        if t["title"] == "SharedJSContext"), None)
+            if not url:
+                raise LookupError("Steam is still starting")
+            self._get("/" + url.split("/", 3)[3], 101,
+                      "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\n"
+                      f"Sec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode()}\r\n")
+        except BaseException:
+            self.sock.close()
+            raise
+
+    def _get(self, path, status, headers=""):
+        """Sends a request and returns the head of the answer."""
+        self.sock.sendall(f"GET {path} HTTP/1.1\r\nHost: {CEF[0]}:{CEF[1]}\r\n{headers}\r\n".encode())
         while b"\r\n\r\n" not in self.buf:
             self._fill()
         head, self.buf = self.buf.split(b"\r\n\r\n", 1)
-        if b" 101 " not in head.split(b"\r\n")[0]:
+        if b" %d " % status not in head.split(b"\r\n")[0]:
             raise ConnectionError("Steam refused the connection")
+        return head
 
     def _fill(self):
         data = self.sock.recv(65536)

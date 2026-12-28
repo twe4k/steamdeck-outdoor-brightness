@@ -125,7 +125,7 @@ In a bright daytime scene, 1000 nits took **0.6 W more** than Steam’s usual 60
 <table>
 <tr><td><b>Device</b></td><td>Steam Deck OLED, SteamOS 3.9.10</td></tr>
 <tr><td><b>Checked</b></td><td>Slider, stick shortcut, idle dimming, sleep and wake, adaptive brightness, HDR in Baldur’s Gate 3, Steam restart, removal</td></tr>
-<tr><td><b>Resources</b></td><td>About 16 MB of memory. 0.03% of one CPU core with the mode off, 0.3% with it on<br><sub>The background service with the menu closed, 20-second averages</sub></td></tr>
+<tr><td><b>Resources</b></td><td>About 9 MB of memory. 0.03% of one CPU core with the mode off, 0.3% with it on<br><sub>The background service with the menu closed, 20-second averages</sub></td></tr>
 <tr><td><b>Not measured</b></td><td>Real nits with a light meter</td></tr>
 </table>
 
