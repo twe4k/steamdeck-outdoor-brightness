@@ -137,7 +137,7 @@ The installer adds **Outdoor Brightness** to the desktop app list. Add it to Ste
 
 <p align="center">Free, and it stays that way.<br>If it saved you a sunny afternoon, a coffee would make mine.</p>
 
-<p align="center"><a href="https://send.monobank.ua/jar/6BbuzH3RC6"><img src="docs/coffee.svg" height="54" alt="Buy me a coffee"></a></p>
+<p align="center"><a href="https://send.monobank.ua/jar/6BbuzH3RC6"><kbd><br>&nbsp;&nbsp;&nbsp;<img src="docs/coffee.svg" height="22" align="absmiddle" alt="">&nbsp;&nbsp;<b>Buy me a coffee</b>&nbsp;&nbsp;&nbsp;<br><br></kbd></a></p>
 
 <p align="center"><sub>Card, Apple Pay or Google Pay, through monobank</sub></p>
 
