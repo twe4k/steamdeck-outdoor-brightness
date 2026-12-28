@@ -63,7 +63,7 @@ It borrows the brightness of HDR, not HDR itself: colors and contrast are not co
 <tr><td><b>Who sets the level</b></td><td>Steam</td><td>Outdoor Brightness</td><td>Steam, the mode steps aside</td></tr>
 </table>
 
-The idea comes from [Vivid](https://www.getvivid.app/), which opens up the HDR brightness of MacBook Pro screens for everyday use. I wanted the same on a Steam Deck.
+**Why I made it.** I took my Steam Deck outside and couldn’t see a thing. On my MacBook, [Vivid](https://www.getvivid.app/) had already solved this by opening up the brightness kept for HDR, so I went home to see if the Deck’s OLED screen could do the same. When I took the prototype back out into the sun, I could make out things that had been impossible to see before.
 
 <br>
 
