@@ -77,7 +77,7 @@ The idea comes from [Vivid](https://www.getvivid.app/), which opens up the HDR b
 </table>
 
 > [!WARNING]
-> Not changing the hardware does not mean no wear. In [stress tests of the Steam Deck OLED](https://www.tomshardware.com/video-games/handheld-gaming/steam-deck-oled-sees-burn-in-after-1500-hour-stress-test-turning-down-brightness-recommended-to-avoid-burn-in), clear burn-in showed after 750 hours at 1000 nits, and faint marks after 1,500 hours at 600. More light also takes more battery and heat, and Valve does not offer 1000 nits for regular games. Use it in the sun and turn it off indoors.
+> Not changing the hardware does not mean no wear. In [stress tests of the Steam Deck OLED](https://www.tomshardware.com/video-games/handheld-gaming/steam-deck-oled-sees-burn-in-after-1500-hour-stress-test-turning-down-brightness-recommended-to-avoid-burn-in), clear burn-in showed after 750 hours at 1000 nits, and faint marks after 1,500 hours at 600. More light also takes [more battery](#what-it-costs-in-battery) and heat, and Valve does not offer 1000 nits for regular games. Use it in the sun and turn it off indoors.
 
 Good to know:
 
@@ -87,12 +87,36 @@ Good to know:
 
 <br>
 
+## What it costs in battery
+
+In a bright daytime scene, 1000 nits took **0.6 W more** than Steam’s usual 600. The lighter the picture, the bigger the cost.
+
+<table>
+<tr><th align="left" width="300">On the screen</th><th width="130">600 nits</th><th width="130">1000 nits</th><th width="130">Extra</th><th width="200">Playtime lost*</th></tr>
+<tr><td><b>Night scene</b><br><sub>Cyberpunk 2077</sub></td><td align="center">4.7 W</td><td align="center">4.8 W</td><td align="center"><b>+0.1 W</b></td><td align="center">3 min</td></tr>
+<tr><td><b>Daytime scene</b><br><sub>Cities: Skylines</sub></td><td align="center">5.3 W</td><td align="center">5.9 W</td><td align="center"><b>+0.6 W</b></td><td align="center"><b>11 min</b></td></tr>
+<tr><td><b>All white</b><br><sub>The worst case</sub></td><td align="center">7.3 W</td><td align="center">9.2 W</td><td align="center"><b>+1.9 W</b></td><td align="center">31 min</td></tr>
+<tr><td><b>All black</b><br><sub>A check of the method</sub></td><td align="center">4.6 W</td><td align="center">4.7 W</td><td align="center">+0.1 W</td><td align="center">within the error</td></tr>
+</table>
+
+<sub>Watts are for the whole Deck showing a still picture, with no game running. <br>* Out of 3 h 46 min per charge. Calculated, not timed, for a 45 Wh battery and a game with which the whole Deck draws 12 W at 600 nits.</sub>
+
+<table>
+<tr><th align="left" width="50%">What it means</th><th align="left" width="50%">How I measured</th></tr>
+<tr>
+<td valign="top"><b>Dark games cost almost nothing.</b> An OLED pixel spends power only on the light it gives.<br><br><b>Bright games lose about 5%</b> of playtime at 12 W. A white screen loses 14%.<br><br><b>The less a game draws, the more you notice.</b> At 8 W the daytime scene costs 24 minutes out of 5 h 40 min, at 18 W only 5 out of 2 h 31 min.</td>
+<td valign="top"><b>Device:</b> one Steam Deck OLED on battery, SteamOS 3.9.10, adaptive brightness off.<br><br><b>Readings:</b> the battery’s own current and voltage sensor, once a second. Each point is a 25-second average after a minute of settling.<br><br><b>Order:</b> 600, 1000, 1000, 600 for every picture, so that battery drain and warm-up cancel out. Repeats agreed within 0.13 W.</td>
+</tr>
+</table>
+
+<br>
+
 ## Tested so far
 
 <table>
 <tr><td><b>Device</b></td><td>Steam Deck OLED, SteamOS 3.9.10</td></tr>
 <tr><td><b>Checked</b></td><td>Slider, stick shortcut, idle dimming, sleep and wake, adaptive brightness, HDR in Baldur’s Gate 3, Steam restart, removal</td></tr>
-<tr><td><b>Not measured</b></td><td>Battery drain, real nits with a light meter</td></tr>
+<tr><td><b>Not measured</b></td><td>Real nits with a light meter</td></tr>
 </table>
 
 A Steam update can change the menu and hide the switch. If that happens, [open an issue](https://github.com/twe4k/steamdeck-outdoor-brightness/issues) with your SteamOS version.
