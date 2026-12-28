@@ -40,7 +40,7 @@
   const rows = new Set();
   let info = {}, hdr = false, install = false;
   let active = true, waiting = null, pending = null, inserted = false;
-  let outdoor = null, steam = null, changedAt = 0, toggledAt = 0;
+  let outdoor = null, steam = null, high = null, changedAt = 0, toggledAt = 0;
 
   // The service only cares about the latest state.
   const send = () => {
@@ -50,13 +50,17 @@
   };
   const refresh = () => rows.forEach((r) => r.setState({ n: (r.state.n || 0) + 1 }));
 
-  // Switching never jumps: the handle moves to where the new scale has the same nits.
+  // Switching keeps the nits: the handle moves to where the new scale has the same level.
+  // A level above 600 does not fit the normal scale. It is remembered and comes back with the
+  // mode, as long as the slider still stands at the normal maximum.
   const toggle = (on, toMax) => {
     toggledAt = Date.now();
     let v = steam ?? 1;
     if (on && toMax) v = 1;
+    else if (on && high && v > 0.99) v = high;
     else if (v > 0.5) {
       const n = on ? steamNits(v) : outdoorNits(v);
+      if (!on) high = n > 605 ? v : null;
       v = !on && n >= 599 ? 1 : place(n, on ? OUTDOOR_RATE : STEAM_RATE);
     }
     outdoor = on;

@@ -9,7 +9,7 @@ usage: outdoor-brightness [toggle|on|off|status|version]
 """
 import base64, ctypes, glob, json, math, os, re, select, signal, socket, struct, subprocess, sys, threading, time
 
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 SOURCE = "https://github.com/twe4k/steamdeck-outdoor-brightness/raw/main/"
 SYSFS = "/sys/class/backlight/amdgpu_bl0/brightness"
 AUX = "/dev/drm_dp_aux0"
