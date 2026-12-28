@@ -63,7 +63,7 @@ It borrows the brightness of HDR, not HDR itself: colors and contrast are not co
 <tr><td><b>Who sets the level</b></td><td>Steam</td><td>Outdoor Brightness</td><td>Steam, the mode steps aside</td></tr>
 </table>
 
-**Why I made it.** I took my Steam Deck outside and couldn’t see a thing. On my MacBook, [Vivid](https://www.getvivid.app/) had already solved this by opening up the brightness kept for HDR, so I went home to see if the Deck’s OLED screen could do the same. When I took the prototype back out into the sun, I could make out things that had been impossible to see before.
+**Why I made it.** I sold my original Steam Deck and bought the OLED. Then I took it outside and still couldn’t see a thing. On my MacBook, [Vivid](https://www.getvivid.app/) had already solved this by opening up the brightness kept for HDR, so I went home to see if the Deck’s screen could do the same. When I took the prototype back out into the sun, I could make out things that had been impossible to see before.
 
 <br>
 
@@ -125,6 +125,7 @@ In a bright daytime scene, 1000 nits took **0.6 W more** than Steam’s usual 60
 <table>
 <tr><td><b>Device</b></td><td>Steam Deck OLED, SteamOS 3.9.10</td></tr>
 <tr><td><b>Checked</b></td><td>Slider, stick shortcut, idle dimming, sleep and wake, adaptive brightness, HDR in Baldur’s Gate 3, Steam restart, removal</td></tr>
+<tr><td><b>Resources</b></td><td>About 16 MB of memory. 0.03% of one CPU core with the mode off, 0.3% with it on<br><sub>The background service with the menu closed, 20-second averages</sub></td></tr>
 <tr><td><b>Not measured</b></td><td>Real nits with a light meter</td></tr>
 </table>
 
