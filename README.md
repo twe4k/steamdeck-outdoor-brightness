@@ -92,6 +92,15 @@ Good to know:
 In a bright daytime scene, 1000 nits took **0.6 W more** than Steam’s usual 600. The lighter the picture, the bigger the cost.
 
 <table>
+<tr>
+<td width="50%" align="center"><img src="docs/battery-night.webp" width="100%" alt="Night scene from Cyberpunk 2077: a man aims a pistol on a dark street"><br><b>Night scene</b><br><sub>Cyberpunk 2077, 6% of the light of a white screen</sub></td>
+<td width="50%" align="center"><img src="docs/battery-day.webp" width="100%" alt="Daytime scene from Cities: Skylines: a sunny suburb with a city across the water"><br><b>Daytime scene</b><br><sub>Cities: Skylines, 28% of the light of a white screen</sub></td>
+</tr>
+</table>
+
+**Why screenshots and not a running game?** A game’s own power draw keeps changing with every scene, and those swings can hide a difference of half a watt. A still picture is identical at 600 and 1000 nits, so the only thing that changes is the brightness. The screen’s extra watts then add to whatever your game draws.
+
+<table>
 <tr><th align="left" width="300">On the screen</th><th width="130">600 nits</th><th width="130">1000 nits</th><th width="130">Extra</th><th width="200">Playtime lost*</th></tr>
 <tr><td><b>Night scene</b><br><sub>Cyberpunk 2077</sub></td><td align="center">4.7 W</td><td align="center">4.8 W</td><td align="center"><b>+0.1 W</b></td><td align="center">3 min</td></tr>
 <tr><td><b>Daytime scene</b><br><sub>Cities: Skylines</sub></td><td align="center">5.3 W</td><td align="center">5.9 W</td><td align="center"><b>+0.6 W</b></td><td align="center"><b>11 min</b></td></tr>
@@ -99,7 +108,7 @@ In a bright daytime scene, 1000 nits took **0.6 W more** than Steam’s usual 60
 <tr><td><b>All black</b><br><sub>A check of the method</sub></td><td align="center">4.6 W</td><td align="center">4.7 W</td><td align="center">+0.1 W</td><td align="center">within the error</td></tr>
 </table>
 
-<sub>Watts are for the whole Deck showing a still picture, with no game running. <br>* Out of 3 h 46 min per charge. Calculated, not timed, for a 45 Wh battery and a game with which the whole Deck draws 12 W at 600 nits.</sub>
+<sub>Watts are for the whole Deck showing a still picture, with no game running. Screenshots are from the games’ Steam store pages and belong to their owners.<br>* Out of 3 h 46 min per charge. Calculated, not timed, for a 45 Wh battery and a game with which the whole Deck draws 12 W at 600 nits.</sub>
 
 <table>
 <tr><th align="left" width="50%">What it means</th><th align="left" width="50%">How I measured</th></tr>
