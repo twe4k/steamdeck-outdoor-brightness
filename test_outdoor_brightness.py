@@ -175,6 +175,36 @@ class Tests(unittest.TestCase):
                 time.sleep(0.01)
             self.assertEqual((u.state, run.call_count), ("failed", 1))
 
+    def test_hdr_check(self):
+        import struct
+        hello = struct.pack("<16xH3xB10x", 5, 2) + b"gamer\0\0\0" + bytes(16) + struct.pack("<I", 0x4D2) + bytes(36)
+        hello = struct.pack("<BxHHH", 1, 11, 0, len(hello) // 4) + hello
+        atom = lambda n: struct.pack("<BxHII20x", 1, 1, 0, n)
+        value = lambda *v: struct.pack("<BBHIIII12x", 1, 32 if v else 0, 2, len(v), 6, 0, len(v)) + b"".join(struct.pack("<I", x) for x in v)
+        for answers, sdr in (((hello, bytes([34]) + bytes(31) + atom(343), value(ob.GAIN_ONE)), True), ((hello, atom(343), value(0x40000000)), False),
+                             ((hello, atom(343), value()), False), ((hello, atom(0)), False),  # not in Gaming Mode
+                             ((hello, struct.pack("<BB30x", 0, 5)), False), ((hello[:20],), False), ((), False),
+                             ((struct.pack("<BxHHH", 0, 11, 0, 1) + b"nope",), False)):
+            with tempfile.TemporaryDirectory(dir="/tmp") as d, socket.socket(socket.AF_UNIX) as server:
+                server.bind(d + "/x"); server.listen()
+                requests = []
+
+                def serve():
+                    s, _ = server.accept()
+                    with s:
+                        for a in answers:
+                            requests.append(s.recv(4096))
+                            for i in range(0, len(a), 25):  # arrives in pieces
+                                s.sendall(a[i:i + 25]); time.sleep(0.0005)
+                t = threading.Thread(target=serve, daemon=True); t.start()
+                with mock.patch.object(ob, "X11", d + "/x"):
+                    self.assertIs(ob.sdr_mode(), sdr)
+                t.join(2)
+                if sdr:
+                    self.assertEqual(struct.unpack_from("<II", requests[2], 4), (0x4D2, 343))  # root window, atom
+        with mock.patch.object(ob, "X11", "/nonexistent"):
+            self.assertIs(ob.sdr_mode(), False)
+
     def test_mode_file(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(ob, "STATE", d + "/s"):
             for on in (True, True, False, False):
