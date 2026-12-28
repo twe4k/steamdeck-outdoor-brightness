@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam Deck OLED too dim outside? Get 1000 nits in any game</title>
+<meta name="description" content="Regular games on Steam Deck OLED stop at 600 nits. What to try first, and a free switch that opens the full 1000 nits without Decky Loader or root.">
+<link rel="canonical" href="https://twe4k.github.io/steamdeck-outdoor-brightness/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Steam Deck OLED too dim outside?">
+<meta property="og:description" content="A free switch that takes regular games from 600 to 1000 nits. No Decky Loader, no root.">
+<meta property="og:url" content="https://twe4k.github.io/steamdeck-outdoor-brightness/">
+<meta property="og:image" content="https://twe4k.github.io/steamdeck-outdoor-brightness/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230a5fd0'/><circle cx='16' cy='16' r='8' fill='%23ffd166'/></svg>">
+<link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: Geist; src: url(geist.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+:root { --ink: #0a1a33; --soft: #5a6b85; --blue: #0a5fd0; --pale: #f2f7fd; --night: #071226; --amber: #ffd166; --orange: #ff9f45; --coral: #ff5d73; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #fff; color: var(--ink); font: 400 19px/1.55 Geist, system-ui, sans-serif; letter-spacing: -.011em; -webkit-font-smoothing: antialiased; }
+.wrap { width: min(1200px, 100% - 64px); margin-inline: auto; }
+h1, h2, h3, p, figure { margin: 0; }
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 4px; }
+:focus-visible { outline: 3px solid var(--coral); outline-offset: 4px; border-radius: 8px; }
+
+/* Four sizes: headline, section, item, text */
+h1 { font-size: clamp(44px, 6vw, 92px); font-weight: 600; line-height: .94; letter-spacing: -.058em; margin-left: -.035em; }
+h2 { font-size: clamp(34px, 4.4vw, 60px); font-weight: 600; line-height: 1; letter-spacing: -.05em; text-wrap: balance; }
+h3 { font-size: 23px; font-weight: 600; line-height: 1.25; letter-spacing: -.028em; }
+.lead { font-size: clamp(19px, 1.65vw, 23px); line-height: 1.42; letter-spacing: -.02em; text-wrap: pretty; }
+.soft { color: var(--soft); }
+
+/* The picture carries its own labels, so they stay on the scale at any width */
+.hero { --h: clamp(540px, 41vw, 680px); position: relative; overflow: hidden; height: var(--h); background: #0346b2; color: #fff; }
+.art { position: absolute; left: 0; top: min(0px, var(--h) * .73 - 42.1vw); width: 100%; aspect-ratio: 3 / 2; background: url(sunset.webp) 0 0 / 100% 100%; }
+.art span { position: absolute; translate: -50% 0; color: #4a1a10; font-weight: 600; letter-spacing: -.03em; white-space: nowrap; }
+.art .six { left: 50.8%; top: 56.6%; font-size: clamp(17px, 1.7vw, 25px); }
+.art .six::after { content: ""; display: block; width: 0; margin: 2px auto 0; border: .42em solid transparent; border-top-color: currentColor; border-bottom: 0; }
+.art .max { left: 76.1%; top: 51%; font-size: clamp(23px, 2.5vw, 38px); }
+.hero .wrap { position: relative; padding-top: clamp(40px, 3.8vw, 72px); }
+.hero .lead { max-width: 25em; margin-top: 20px; }
+.button { display: inline-block; margin-top: 24px; padding: 13px 26px; border-radius: 99px; background: #fff; color: #0a3f94; font-weight: 600; letter-spacing: -.02em; }
+.button:hover { background: #ffe9b8; text-decoration: none; }
+
+section { padding-block: clamp(68px, 7.4vw, 108px); }
+.intro { max-width: 860px; margin: 0 auto clamp(40px, 5vw, 72px); text-align: center; }
+.intro .lead { max-width: 33em; margin: 24px auto 0; text-wrap: balance; }
+
+.compare { position: relative; overflow: hidden; border-radius: 28px; background: #14171c; aspect-ratio: 16 / 9; }
+.compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.compare .low { clip-path: inset(0 calc(100% - var(--x, 50%)) 0 0); }
+.compare i { position: absolute; inset: 0 auto 0 var(--x, 50%); width: 3px; margin-left: -1.5px; background: #fff; pointer-events: none; }
+.compare i::after { content: ""; position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; border-radius: 50%; translate: -50% -50%; background: #fff url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 46' fill='none' stroke='%230a1a33' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M18 16l-7 7 7 7M28 16l7 7-7 7'/></svg>"); box-shadow: 0 2px 14px rgba(0,0,0,.35); }
+.compare span { position: absolute; bottom: 4.5%; padding: .32em .85em; border-radius: 99px; font-size: clamp(14px, 2vw, 25px); font-weight: 600; line-height: 1.3; letter-spacing: -.03em; pointer-events: none; }
+.compare .l { left: 3%; background: #20252d; color: #fff; }
+.compare .r { right: 3%; background: linear-gradient(100deg, var(--amber), var(--orange), var(--coral)); color: #2a1210; }
+.compare input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; appearance: none; -webkit-appearance: none; }
+/* A phone moves the line only by the thumb, so the thumb is as tall as the picture */
+.compare input::-webkit-slider-runnable-track { height: 100%; }
+.compare input::-webkit-slider-thumb { -webkit-appearance: none; width: 46px; height: 100%; }
+.compare input::-moz-range-track { height: 100%; }
+.compare input::-moz-range-thumb { width: 46px; height: 100%; border: 0; border-radius: 0; }
+.compare:has(:focus-visible) { outline: 3px solid var(--coral); outline-offset: 4px; }
+.note { max-width: 40em; margin: 22px auto 0; color: var(--soft); font-size: 16px; line-height: 1.5; text-align: center; text-wrap: balance; }
+
+.pale { background: var(--pale); }
+.items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 52px 56px; }
+.items p { margin-top: 10px; color: var(--soft); }
+
+.night { background: var(--night); color: #fff; }
+.night .soft, .night .note { color: #9fb0ca; }
+.cmd { display: flex; align-items: center; gap: 20px; max-width: 1000px; margin: 0 auto; padding: 12px 12px 12px 30px; border-radius: 24px; background: #142443; color: #fff; }
+.cmd code { flex: 1; min-width: 0; font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.cmd button { flex: none; min-width: 108px; padding: 14px 22px; border: 0; border-radius: 14px; background: #fff; color: var(--ink); font: 600 17px Geist, system-ui, sans-serif; letter-spacing: -.02em; cursor: pointer; }
+.cmd button:hover { background: #ffe9b8; }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 56px; max-width: 1000px; margin: 52px auto clamp(56px, 7vw, 96px); padding: 0; list-style: none; counter-reset: s; }
+.steps li { counter-increment: s; color: #9fb0ca; }
+.steps li::before { content: counter(s); display: block; margin-bottom: 6px; color: var(--amber); font-size: 23px; font-weight: 600; }
+.steps b { color: #fff; font-weight: 500; }
+.menu { display: block; width: min(1000px, 100%); height: auto; margin-inline: auto; border-radius: 28px; box-shadow: 0 0 0 1px #24375c; }
+
+.scenes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.scenes img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; border-radius: 22px; object-fit: cover; }
+.scenes strong { display: block; color: var(--ink); margin-top: 20px; font-size: clamp(30px, 3.3vw, 44px); font-weight: 600; line-height: 1.1; letter-spacing: -.045em; }
+.scenes figcaption { color: var(--soft); line-height: 1.45; }
+
+.faq { max-width: 860px; margin: 0 auto; }
+details { border-bottom: 1px solid #d6e2f0; }
+summary { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 25px 0; font-size: 23px; font-weight: 600; line-height: 1.25; letter-spacing: -.028em; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; flex: none; width: 11px; height: 11px; margin: -6px 5px 0 0; border: solid var(--blue); border-width: 0 2.5px 2.5px 0; rotate: 45deg; }
+details[open] summary::after { margin-top: 6px; rotate: 225deg; }
+details > p { max-width: 38em; padding-bottom: 28px; color: var(--soft); }
+details .cmd { margin: 0 0 30px; background: var(--night); }
+
+footer { padding-block: 44px 60px; border-top: 1px solid #d6e2f0; color: var(--soft); font-size: 16px; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 40px; }
+
+@media (max-width: 1000px) {
+  .hero { --h: 580px; --w: max(760px, 100vw); }
+  .art { left: calc(76.1vw - var(--w) * .761); top: auto; bottom: -40px; width: var(--w); -webkit-mask-image: linear-gradient(transparent, #000 45%); mask-image: linear-gradient(transparent, #000 45%); }
+}
+@media (max-width: 800px) {
+  body { font-size: 18px; }
+  .wrap { width: calc(100% - 40px); }
+  h1 br { display: none; }
+  .hero .lead { margin-top: 16px; }
+  .button { margin-top: 20px; }
+  .compare, .menu { border-radius: 16px; }
+  .items, .steps, .scenes { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .cmd { flex-direction: column; align-items: stretch; gap: 14px; padding: 20px 14px 14px; border-radius: 20px; }
+  .cmd code { padding-inline: 8px; font-size: 15px; }
+  .crop { overflow: hidden; border-radius: 16px; }
+  .crop .menu { width: 215%; max-width: none; margin-left: -115%; border-radius: 0; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="art"><span class="six">600</span><span class="max">1000 nits</span></div>
+  <div class="wrap">
+    <h1>Steam Deck OLED <br>too dim outside?</h1>
+    <p class="lead">Regular games stop at 600 nits. The screen can do 1000. Outdoor Brightness is a free switch that opens the rest.</p>
+    <a class="button" href="#install">Install it</a>
+  </div>
+</header>
+
+<main>
+  <section class="wrap">
+    <div class="intro">
+      <h2>See the difference</h2>
+      <p class="lead soft">Same game, same camera settings. The screen on the right gives off about 1.6 times more light.</p>
+    </div>
+    <div class="compare">
+      <img src="1000-nits.webp" width="1600" height="900" alt="A Steam Deck OLED running a game at 1000 nits, visibly brighter than at 600">
+      <img class="low" src="600-nits.webp" width="1600" height="900" alt="The same Steam Deck OLED and the same game at 600 nits">
+      <i></i><span class="l">600 nits</span><span class="r">1000 nits</span>
+      <input type="range" min="0" max="100" step="0.1" value="50" aria-label="Move the line between 600 and 1000 nits">
+    </div>
+    <p class="note">Drag the line. Filmed indoors on one Steam Deck.</p>
+  </section>
+
+  <section class="pale">
+    <div class="wrap">
+      <div class="intro">
+        <h2>Why it’s hard to see in the sun</h2>
+        <p class="lead soft">Valve <a href="https://www.steamdeck.com/en/tech">rates the screen</a> at 1000 nits, but SteamOS saves that for HDR. In every other game, the far right of the brightness slider is only 600.</p>
+      </div>
+      <div class="items">
+        <div><h3>Can’t see the menu?</h3><p>Hold STEAM and push the left stick up. The brightness rises even when you can’t read the screen.</p></div>
+        <div><h3>Dimmer after a game starts?</h3><p>Move the slider down and back up. A <a href="https://github.com/ValveSoftware/SteamOS/issues/2229">reported bug</a> can drop the screen to about 80% in games with their own frame limit.</p></div>
+        <div><h3>Does the game have HDR?</h3><p>Turn it on. In HDR, Steam itself goes up to 1000 nits. For all other games, there is Outdoor Brightness.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="night" id="install">
+    <div class="wrap">
+      <div class="intro">
+        <h2>1000 nits in every game</h2>
+        <p class="lead soft">One switch under Steam’s own brightness slider. No Decky Loader, no root, no password.</p>
+      </div>
+      <div class="cmd"><code>curl -fsSL https://github.com/twe4k/steamdeck-outdoor-brightness/raw/main/install.sh | bash</code><button type="button">Copy</button></div>
+      <ol class="steps">
+        <li>Press <b>STEAM</b>, choose <b>Power</b>, then <b>Switch to Desktop</b>.</li>
+        <li>Open <b>Konsole</b>, paste the line above and press <b>Enter</b>.</li>
+        <li>Return to Gaming Mode, press <b>•••</b> and turn on <b>Outdoor brightness</b> in Quick Settings.</li>
+      </ol>
+      <div class="crop"><img class="menu" src="deck.webp" width="1280" height="800" loading="lazy" alt="Quick Settings on a Steam Deck: the brightness slider at 1000 nits, with Outdoor brightness switched on below it"></div>
+    </div>
+  </section>
+
+  <section class="pale">
+    <div class="wrap">
+      <div class="intro">
+        <h2>What it costs in battery</h2>
+        <p class="lead soft">An OLED pixel spends power only on the light it gives. Dark games cost almost nothing, bright ones a little more.</p>
+      </div>
+      <div class="scenes">
+        <figure><img src="battery-night.webp" width="960" height="600" loading="lazy" alt="Night scene from Cyberpunk 2077"><figcaption><strong>3 minutes</strong>less playtime in a night scene</figcaption></figure>
+        <figure><img src="battery-day.webp" width="960" height="600" loading="lazy" alt="Daytime scene from Cities: Skylines"><figcaption><strong>11 minutes</strong>less in a bright daytime scene</figcaption></figure>
+      </div>
+      <p class="note" style="margin-top:44px">The worst case is an all-white screen: 31 minutes less. Calculated from measured power, out of 3 h 46 min per charge, for a game with which the Deck draws 12 W. <a href="https://github.com/twe4k/steamdeck-outdoor-brightness#what-it-costs-in-battery">How I measured</a></p>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="intro"><h2>Before you install</h2></div>
+    <div class="faq">
+      <details open><summary>Can 1000 nits damage the screen?</summary><p>It adds wear, so use it in the sun and turn it off indoors. In a <a href="https://www.tomshardware.com/video-games/handheld-gaming/steam-deck-oled-sees-burn-in-after-1500-hour-stress-test-turning-down-brightness-recommended-to-avoid-burn-in">stress test of the Steam Deck OLED</a>, clear burn-in showed after 750 hours at 1000 nits, and faint marks after 1,500 hours at 600. Valve does not offer 1000 nits for regular games. After a reboot the mode is off.</p></details>
+      <details><summary>Does it work on the LCD model?</summary><p>No, only on Steam Deck OLED. The LCD screen has no HDR range to open.</p></details>
+      <details><summary>Does it turn games into HDR?</summary><p>No. Colors and contrast are not converted, the whole picture just gets brighter. When a game outputs real HDR, Steam controls the brightness as usual.</p></details>
+      <details><summary>What has been tested?</summary><p>My own Steam Deck OLED with SteamOS 3.9.10. I compared 600 and 1000 nits with a camera, but have not checked the exact nits with a light meter. A Steam update can change the menu and hide the switch. If that happens, <a href="https://github.com/twe4k/steamdeck-outdoor-brightness/issues">tell me on GitHub</a>.</p></details>
+      <details><summary>How do I remove it?</summary><p>Run this in Konsole. It removes the files and brings back Steam’s own scale.</p><div class="cmd"><code>curl -fsSL https://github.com/twe4k/steamdeck-outdoor-brightness/raw/main/install.sh | bash -s uninstall</code><button type="button">Copy</button></div></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap"><span>Free and open source. <a href="https://github.com/twe4k/steamdeck-outdoor-brightness">See the code on GitHub</a></span><span>Not affiliated with Valve. Steam and Steam Deck are trademarks of Valve Corporation.</span></div>
+</footer>
+
+<script>
+const box = document.querySelector('.compare'), line = box.querySelector('input');
+const move = () => box.style.setProperty('--x', `calc(23px + (100% - 46px) * ${line.value / 100})`); // 46px is the thumb
+line.addEventListener('input', move);
+move();
+for (const b of document.querySelectorAll('.cmd button')) b.addEventListener('click', async () => {
+  const code = b.previousElementSibling;
+  try { await navigator.clipboard.writeText(code.textContent); b.textContent = 'Copied'; }
+  catch { getSelection().selectAllChildren(code); b.textContent = 'Selected'; }
+  setTimeout(() => { b.textContent = 'Copy'; }, 2000);
+});
+</script>
+</body>
+</html>
