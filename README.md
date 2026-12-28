@@ -21,7 +21,7 @@ curl -fsSL https://github.com/twe4k/steamdeck-outdoor-brightness/raw/main/instal
 
 <br>
 
-<p align="center"><img src="docs/compare.webp" width="100%" alt="A Steam Deck OLED running a game, filmed by a camera. A line moves across the screen: 600 nits on the left, 1000 nits and visibly brighter on the right."></p>
+<p align="center"><img src="docs/600-vs-1000.webp" width="100%" alt="A Steam Deck OLED running a game, filmed by a camera. A line moves across the screen: 600 nits on the left, 1000 nits and visibly brighter on the right."></p>
 
 <p align="center"><sub>Left 600 nits, right 1000. Same camera settings, same processing for both halves.<br>In this footage the screen gives off about 1.6 times more light.</sub></p>
 
