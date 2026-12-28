@@ -162,6 +162,29 @@
     render() { return h(extended(this.props.slider), { inner: this.props.inner, n: this.state.n }); },
   };
 
+  // After an update the open menu still holds the row of the previous version, and Steam does not
+  // redraw the menu until it is reopened. Switch the row and the open tab over to the new code.
+  const adopt = () => {
+    const el = document.getElementById('root');
+    const key = el && Object.keys(el).find((k) => k.startsWith('__reactContainer$'));
+    const stack = [key && el[key].stateNode.current], seen = new Set();
+    while (stack.length) {
+      const f = stack.pop();
+      if (!f || seen.has(f)) continue;
+      seen.add(f);
+      const row = f.stateNode, p = f.memoizedProps;
+      if (row?.updater && typeof row.setState === 'function' && typeof p?.slider === 'function' && p.inner && src(p.slider).includes(SLIDER)) {
+        for (const k of ['setState', 'componentDidMount', 'componentWillUnmount', 'render']) row[k] = Row.prototype[k];
+        rows.add(row);
+      }
+      const orig = f.type?.__outdoorOrig;
+      if (orig) for (const x of [f, f.alternate]) if (x) x.type = wrapper(orig);
+      if (Array.isArray(p?.tabs)) p.tabs.filter(isSettings).forEach(wrapPanel);
+      stack.push(f.sibling, f.child);
+    }
+    refresh();
+  };
+
   const watcher = SteamClient.System.Display.RegisterForBrightnessChanges((b) => {
     steam = b.flBrightness;
     changedAt = Date.now();
@@ -188,9 +211,7 @@
 
   const wrapped = new Map(); // original panel -> panel with the added rows
   const isSettings = (t) => typeof t?.panel?.type === 'function' && (t.panel.type.__outdoorOrig || src(t.panel.type).includes(SECTION));
-  const wrapPanel = (tab) => {
-    const orig = tab.panel.type;
-    if (orig.__outdoorOrig) return;
+  const wrapper = (orig) => {
     if (!wrapped.has(orig)) {
       const w = (props) => {
         const tree = orig(props);
@@ -200,7 +221,11 @@
       w.__outdoorOrig = orig;
       wrapped.set(orig, w);
     }
-    tab.panel = { ...tab.panel, type: wrapped.get(orig) };
+    return wrapped.get(orig);
+  };
+  const wrapPanel = (tab) => {
+    if (tab.panel.type.__outdoorOrig) return;
+    tab.panel = { ...tab.panel, type: wrapper(tab.panel.type) };
     tabs.add(tab);
   };
   const tabs = new Set();
@@ -261,5 +286,7 @@
       delete window.__outdoor;
     },
   };
-  return attach() ? 'ok' : 'menu not found';
+  if (!attach()) return 'menu not found';
+  adopt();
+  return 'ok';
 })()
