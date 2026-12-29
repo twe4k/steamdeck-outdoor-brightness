@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How to make the Steam Deck OLED brighter outside (1000 nits)</title>
-<meta name="description" content="SteamOS stops the Steam Deck OLED at 600 nits in regular games, though the screen goes up to 1000. Here is what to try first, and a free program that raises the limit.">
+<title>How to make your Steam Deck OLED brighter in sunlight</title>
+<meta name="description" content="SteamOS limits SDR games to 600 nits on the Steam Deck OLED. I wrote a free program that lets you move the brightness slider up to 1000 nits.">
 <meta name="google-site-verification" content="vIsc5ZkS46kGuWsGTVKR26fnWW-xOwZKujt3nAhg99E">
 <link rel="canonical" href="https://twe4k.github.io/steamdeck-outdoor-brightness/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="How to make the Steam Deck OLED brighter outside">
-<meta property="og:description" content="A free program that lets regular games use the full 1000 nits of the screen.">
+<meta property="og:title" content="How to make your Steam Deck OLED brighter in sunlight">
+<meta property="og:description" content="A free program that raises the brightness limit from 600 to 1000 nits in regular games.">
 <meta property="og:url" content="https://twe4k.github.io/steamdeck-outdoor-brightness/">
 <meta property="og:image" content="https://twe4k.github.io/steamdeck-outdoor-brightness/social.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -101,6 +101,10 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   .crop { overflow: hidden; border-radius: 14px; }
   .crop .menu { width: 215%; max-width: none; margin-left: -115%; border-radius: 0; box-shadow: none; }
 }
+@media (max-width: 480px) {
+  .hero { --h: 600px; }
+  h1 { font-size: 40px; }
+}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
@@ -108,8 +112,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 <header class="hero">
   <div class="art"><span class="six">600</span><span class="max">1000 nits</span></div>
   <div class="wrap">
-    <h1>Make Steam Deck OLED <br>brighter outside</h1>
-    <p class="lead">SteamOS stops regular games at 600 nits, though the screen goes up to 1000. I wrote a free program that lets you use the rest.</p>
+    <h1>Make Steam Deck OLED <br>brighter in sunlight</h1>
+    <p class="lead">SteamOS limits regular SDR games to 600 nits, though the screen goes up to 1000. I wrote a free program that lets you use the rest.</p>
     <a class="button" href="#install">How to install</a>
   </div>
 </header>
@@ -117,8 +121,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 <main>
   <div class="wrap compare-box">
     <div class="compare">
-      <img src="1000-nits.webp" width="1600" height="900" alt="A Steam Deck OLED running a game at 1000 nits, visibly brighter than at 600">
-      <img class="low" src="600-nits.webp" width="1600" height="900" alt="The same Steam Deck OLED and the same game at 600 nits">
+      <img src="1000-nits.webp" width="1600" height="900" alt="A game on a Steam Deck OLED with the brightness slider at 1000 nits">
+      <img class="low" src="600-nits.webp" width="1600" height="900" alt="The same game on the same Steam Deck OLED with the brightness slider at 600 nits">
       <i></i><span class="l">600 nits</span><span class="r">1000 nits</span>
       <input type="range" min="0" max="100" step="0.1" value="50" aria-label="Move the line between 600 and 1000 nits">
     </div>
@@ -126,19 +130,20 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   </div>
 
   <section class="wrap part">
-    <h2>Why it stops at 600</h2>
+    <h2>Maximum brightness in SDR and HDR</h2>
     <div>
-      <p>Valve <a href="https://www.steamdeck.com/en/tech">rates the screen</a> at 1000 nits, but SteamOS only goes that high when a game outputs HDR. In all other games you get 600, even with the brightness slider all the way to the right.</p>
-      <p>I sold my original Steam Deck and bought the OLED, then took it outside and still couldn’t see a thing. On my MacBook, <a href="https://www.getvivid.app/">Vivid</a> had already solved this by opening up the brightness kept for HDR, so I went home to see if the Deck could do the same. It could, and the program is called Outdoor Brightness.</p>
+      <p>Valve <a href="https://www.steamdeck.com/en/tech">rates the Steam Deck OLED screen</a> at 600 nits in SDR and 1000 nits peak in HDR. Most games run in SDR, so they stop at 600 even with the brightness slider all the way to the right.</p>
+      <p>I sold my original Steam Deck and bought the OLED, then took it outside and still couldn’t see a thing. On my MacBook, <a href="https://www.getvivid.app/">Vivid</a> had already solved this by opening up the brightness kept for HDR, so I went home to see if the Deck could do the same. When I took the first version back out into the sun, I could make out things that had been impossible to see before.</p>
+      <p>The program is called Outdoor Brightness. It uses the same screen commands Steam uses for HDR, and the game itself stays in SDR.</p>
     </div>
   </section>
 
   <section class="wrap part">
     <h2>Try this first</h2>
     <div>
+      <p>Press <b>•••</b> and move the brightness slider all the way to the right. If you can’t see the menu in the sun, hold <b>STEAM</b> and push the left stick up.</p>
       <p>If your game supports HDR, turn it on. Steam will go up to 1000 nits by itself, and you won’t need my program for that game.</p>
-      <p>Sometimes the screen gets darker right after a game starts. It’s a <a href="https://github.com/ValveSoftware/SteamOS/issues/2229">reported bug</a> that can drop the brightness to about 80% in games with their own frame limit. Moving the slider down and back up fixes it.</p>
-      <p>And when the sun is so bright that you can’t find the slider at all, hold STEAM and push the left stick up.</p>
+      <p>Sometimes the screen gets darker right after a game starts. It’s a <a href="https://github.com/ValveSoftware/SteamOS/issues/2229">reported SteamOS bug</a> that can drop the brightness to about 80% in games with their own frame limit, while the slider still shows the maximum. Move the slider down a little and back up to get the brightness back.</p>
     </div>
   </section>
 
@@ -149,7 +154,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         <div>
           <p>Press <b>STEAM</b>, then <b>Power</b> and <b>Switch to Desktop</b>. Open <b>Konsole</b>, paste this line and press <b>Enter</b>:</p>
           <div class="cmd"><code>curl -fsSL https://github.com/twe4k/steamdeck-outdoor-brightness/raw/main/install.sh | bash</code><button type="button">Copy</button></div>
-          <p>Go back to Gaming Mode and press <b>•••</b>. In Quick Settings there is now an <b>Outdoor brightness</b> switch under the brightness slider. While it’s on, the slider and the STEAM + left stick shortcut both go up to 1000 nits.</p>
+          <p>Go back to Gaming Mode and press <b>•••</b>. In Quick Settings, turn on <b>Outdoor brightness</b> under the brightness slider. The first time, the screen stays as bright as it was. Move the slider further to the right and it goes up to 1000 nits. The <b>STEAM</b> + left stick shortcut does the same.</p>
           <p>It installs into your home folder, so you don’t need Decky Loader or an admin password. It only works on the OLED model, because the LCD screen has no HDR brightness to use.</p>
         </div>
       </div>
@@ -159,7 +164,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 
   <section class="wrap">
     <div class="part">
-      <h2>What it does to the battery</h2>
+      <h2>Battery life at 1000 nits</h2>
       <div>
         <p>It depends on how bright the picture is, because an OLED screen spends power only on the pixels that are lit. I measured the power on my Deck and calculated the playtime for a game that draws 12 W, which normally runs for 3 h 46 min. A completely white screen would take 31 minutes off that. <a href="https://github.com/twe4k/steamdeck-outdoor-brightness#what-it-costs-in-battery">All the measurements</a> are on GitHub.</p>
       </div>
@@ -171,9 +176,9 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   </section>
 
   <section class="wrap part">
-    <h2>Screen wear</h2>
+    <h2>Screen wear and burn-in</h2>
     <div>
-      <p>Running the screen at 1000 nits wears it out faster, and Valve does not offer that level for regular games. In a <a href="https://www.tomshardware.com/video-games/handheld-gaming/steam-deck-oled-sees-burn-in-after-1500-hour-stress-test-turning-down-brightness-recommended-to-avoid-burn-in">stress test of the Steam Deck OLED</a>, burn-in was clear after 750 hours at 1000 nits. At 600 nits there were faint marks after 1,500 hours.</p>
+      <p>Running the screen at 1000 nits wears it out faster, and Valve does not offer that level for regular games. YouTubers have run <a href="https://www.tomshardware.com/video-games/handheld-gaming/steam-deck-oled-sees-burn-in-after-1500-hour-stress-test-turning-down-brightness-recommended-to-avoid-burn-in">stress tests of the Steam Deck OLED</a>. One found clear burn-in after 750 hours at 1000 nits, and another found faint marks after 1,500 hours at 600.</p>
       <p>So turn it on in the sun and off again when you’re back inside. It also turns off when you reboot.</p>
     </div>
   </section>

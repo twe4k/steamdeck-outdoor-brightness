@@ -2,7 +2,7 @@
 
 <br>
 
-Outdoor Brightness makes the Steam Deck OLED brighter in regular games. SteamOS stops them at 600 nits, though the screen goes up to 1000. The program adds a switch under Steam’s own brightness slider, and while it’s on, the slider goes all the way up.
+Outdoor Brightness makes the Steam Deck OLED brighter, so you can see your game in sunlight. SteamOS limits regular SDR games to 600 nits, though the screen goes up to 1000. The program adds a switch under Steam’s own brightness slider, and while it’s on, the slider goes all the way up. You can [compare 600 and 1000 nits](https://twe4k.github.io/steamdeck-outdoor-brightness/) on the project’s page.
 
 <p>
   <a href="https://github.com/twe4k/steamdeck-outdoor-brightness/actions/workflows/test.yml"><img src="https://github.com/twe4k/steamdeck-outdoor-brightness/actions/workflows/test.yml/badge.svg?branch=main" alt="Tests"></a>
@@ -55,7 +55,7 @@ I sold my original Steam Deck and bought the OLED. Then I took it outside and st
 
 <br>
 
-## Where the extra light comes from
+## Maximum brightness in SDR and HDR
 
 Valve [rates the Steam Deck OLED screen](https://www.steamdeck.com/en/tech) at 1000 nits peak in HDR and 600 nits in SDR. Tom’s Hardware [measured 969 and 597](https://www.tomshardware.com/video-games/handheld-gaming/steam-deck-oled). SteamOS opens the upper range only when a game outputs HDR, and stops everything else at 600.
 
